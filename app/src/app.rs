@@ -183,6 +183,16 @@ impl Launch {
     }
 }
 
+/// The search at the start for AI apps that still reach Quill under its old name.
+enum OldClients {
+    /// It starts once the gate is open and the tool server runs.
+    Due,
+    /// It runs, and updates the AI apps whose setup ran a program that is gone.
+    Looking(std::sync::mpsc::Receiver<crate::legacy::clients::Settled>),
+    /// It is done, or this run doesn't look.
+    Done,
+}
+
 /// The whole app.
 pub struct App {
     prefs: SettingsStore<Prefs>,
@@ -220,8 +230,8 @@ pub struct App {
     tool_send: std::sync::mpsc::Sender<crate::link::Call>,
     /// The update of the files of older versions in a folder, while it runs on another thread.
     sweeping: Option<std::sync::mpsc::Receiver<crate::legacy::files::Swept>>,
-    /// The search for AI apps that still reach Quill under its old name, while it runs at the start.
-    old_clients: Option<std::sync::mpsc::Receiver<Vec<crate::legacy::clients::Old>>>,
+    /// The search at the start for AI apps that still reach Quill under its old name.
+    old_clients: OldClients,
     /// The chats with an AI model: one for each open document that has been talked in, and the home screen's.
     talks: Vec<talk::Talk>,
     /// How many chats this run has started; the next one's number follows from it.
@@ -460,9 +470,6 @@ fn looks_up_prices(agents: &crate::prefs::Agents, launch: &Launch) -> bool {
         && (agents.providers.iter().any(|provider| provider.key_ref.is_some()) || crate::chat::key_in_environment())
 }
 
-/// What the user is told when AI apps still reach Quill under its old name.
-const OLD_CLIENTS_NOTICE: &str = "Some AI apps still reach Quill under its old name. Update them in Settings → MCP.";
-
 /// The clipboard text format: a JSON object with this key holding the copied nodes.
 const CLIPBOARD_KEY: &str = "quillNodes";
 
@@ -510,7 +517,7 @@ impl App {
             tool_calls,
             tool_send,
             sweeping: None,
-            old_clients: None,
+            old_clients: OldClients::Done,
             talks: Vec::new(),
             talks_made: 0,
             shown: 0,
@@ -530,9 +537,10 @@ impl App {
         };
         app.find_assistants();
         // Human: a user whose AI apps still reach Quill under its old name is told once, at the first start that
-        // finds them; a picture, a private run and an AI app's background run don't look.
+        // finds them; a picture, a private run and an AI app's background run don't look. The search starts once
+        // the gate is open and the tool server runs (`start_old_clients`).
         if !app.prefs.get().general.old_clients_told && launch.screenshot.is_none() && !launch.private && !launch.background {
-            app.old_clients = crate::settings::look_for_old_clients(&app.prefs.get().agents, &cc.egui_ctx);
+            app.old_clients = OldClients::Due;
         }
         // Human: a made-up download stands still in a picture and goes on by itself in a window.
         app.updates.pose_as(
@@ -1352,19 +1360,34 @@ impl App {
         }
     }
 
-    /// Tells the user once that some AI apps still reach Quill under its old name, when the search at the start
-    /// found any.
+    /// Starts looking for the AI apps that still reach Quill under its old name, and updating those whose setup
+    /// ran a program that is gone, once the gate is open and the tool server runs.
+    // Human: asking an AI program about its entry may start the entry's command: before the gate opens that could
+    // be the older version the gate asks to remove, and before the tool server runs a `quill mcp` started so would
+    // start another Quill.
+    fn start_old_clients(&mut self, ctx: &egui::Context) {
+        if !matches!(self.old_clients, OldClients::Due) || !self.gate.is_open() || self.link.is_none() {
+            return;
+        }
+        self.old_clients = match crate::settings::settle_old_clients(&self.prefs.get().agents, ctx) {
+            Some(receive) => OldClients::Looking(receive),
+            None => OldClients::Done,
+        };
+    }
+
+    /// Tells the user once what the start did with the AI apps that still reach Quill under its old name: which
+    /// were updated, and that the others can be updated in the settings.
     fn tell_old_clients(&mut self) {
-        let Some(receive) = &self.old_clients else { return };
+        let OldClients::Looking(receive) = &self.old_clients else { return };
         match receive.try_recv() {
-            Ok(found) => {
-                self.old_clients = None;
-                if !found.is_empty() {
+            Ok(settled) => {
+                self.old_clients = OldClients::Done;
+                if let Some(sentence) = crate::legacy::clients::told(&settled) {
                     self.prefs.update(|p| p.general.old_clients_told = true);
-                    self.say(OLD_CLIENTS_NOTICE);
+                    self.say(sentence);
                 }
             }
-            Err(std::sync::mpsc::TryRecvError::Disconnected) => self.old_clients = None,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => self.old_clients = OldClients::Done,
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
@@ -2360,6 +2383,7 @@ impl eframe::App for App {
         self.tend_gate(ctx);
         self.serve_tools(ctx);
         self.tell_old_files();
+        self.start_old_clients(ctx);
         self.tell_old_clients();
         if self.poll_chats() {
             ctx.request_repaint();

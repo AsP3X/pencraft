@@ -3,10 +3,12 @@
 //! AI apps that were set up to reach Quill under its old name: finding them, and setting them up under the
 //! new one.
 // Human: older versions told users to add Quill's tool server to their AI apps under the old name, running the
-// old program. Those entries keep working for a while (the old program is there as an alias, and Grok's chat
-// approves both names), but each app is offered an update: the entry is renamed, and its command becomes this
-// program when it ran the old one. A command of the user's own is kept. A settings file is copied beside itself
-// first; one that is broken, or already has an entry under the new name, is left exactly as it is.
+// old program. An entry that runs the old program by its name keeps working for a while (the old program is there
+// as an alias, and Grok's chat approves both names), and is offered an update: the entry is renamed, and its
+// command becomes this program when it ran the old one. An entry that ran the old program by its full path is
+// broken once the older version is gone, so the first start updates it by itself (`settle`). A command of the
+// user's own is kept. A settings file is copied beside itself first; one that is broken, or already has an entry
+// under the new name, is left exactly as it is.
 // Agent: READS settings files under the home folder given and RUNS the programs given (`mcp get`, and on
 // `update` `mcp remove` and `mcp add`); WRITES a settings file and its copy on `update` only. BLOCKS: call it off
 // the main thread, and never from tests with the real home folder or a real AI program.
@@ -103,6 +105,69 @@ pub fn find(home: &Path, programs: &[(App, PathBuf)]) -> Vec<Old> {
         Some(Old { app: *app, at: Where::Program(program.clone()), command: field(&said, "Command") })
     });
     files.chain(programs).collect()
+}
+
+/// What the first start did with the AI apps that still reach Quill under the old name.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Settled {
+    /// The apps whose entry ran an older version's program that is gone, and which were updated.
+    pub updated: Vec<App>,
+    /// The apps left for the user to update in Settings → MCP.
+    pub left: Vec<Old>,
+}
+
+/// Whether `old`'s entry runs an older version's program by a full path that is gone (`exists` says), so that it
+/// can't work any more and nothing is lost by updating it.
+#[must_use]
+pub fn stranded(old: &Old, exists: &dyn Fn(&Path) -> bool) -> bool {
+    old.command.as_deref().is_some_and(|command| {
+        let program = Path::new(command.trim());
+        program.is_absolute() && runs_old_program(command) && !exists(program)
+    })
+}
+
+/// Finds the AI apps under `home` and of `programs` that still reach Quill under the old name (as [`find`]), and
+/// updates those that are [`stranded`] to Quill's program at `exe`; the others are left for the user.
+// Agent: READS and WRITES the AI apps' settings and RUNS their programs, as `find` and `update` do; BLOCKS.
+#[must_use]
+pub fn settle(home: &Path, programs: &[(App, PathBuf)], exe: &Path, exists: &dyn Fn(&Path) -> bool) -> Settled {
+    let mut settled = Settled::default();
+    for old in find(home, programs) {
+        if !stranded(&old, exists) {
+            settled.left.push(old);
+            continue;
+        }
+        match update(&old, exe) {
+            Ok(()) => settled.updated.push(old.app),
+            Err(why) => {
+                log::warn!("{} couldn't be updated at the start: {why}", old.app.name());
+                settled.left.push(old);
+            }
+        }
+    }
+    settled
+}
+
+/// What the user is told of what the first start did with the AI apps (`settled`); `None` when it found none.
+#[must_use]
+pub fn told(settled: &Settled) -> Option<String> {
+    let mut said = Vec::new();
+    if let Some((last, before)) = settled.updated.split_last() {
+        let names: Vec<&str> = before.iter().map(|app| app.name()).collect();
+        said.push(if names.is_empty() {
+            format!("{} now reaches Quill under its new name: the program its setup ran is gone, so Quill updated it.", last.name())
+        } else {
+            format!(
+                "{} and {} now reach Quill under its new name: the programs their setups ran are gone, so Quill updated them.",
+                names.join(", "),
+                last.name()
+            )
+        });
+    }
+    if !settled.left.is_empty() {
+        said.push("Some AI apps still reach Quill under its old name. Update them in Settings → MCP.".to_owned());
+    }
+    (!said.is_empty()).then(|| said.join(" "))
 }
 
 /// Sets `old` up under the new name, with Quill's program at `exe`.
@@ -484,6 +549,60 @@ mod tests {
         }
     }
 
+    #[test]
+    fn only_a_full_path_that_is_gone_is_stranded() {
+        let old = |command: Option<&str>| Old { app: App::Cursor, at: Where::File(PathBuf::from("/x")), command: command.map(str::to_owned) };
+        let gone = |_: &Path| false;
+        assert!(stranded(&old(Some(OLD_EXE)), &gone));
+        assert!(!stranded(&old(Some(OLD_EXE)), &|path| path == Path::new(OLD_EXE)));
+        // Human: by its name the old program is the alias beside Quill, which works; a command of the user's own and
+        // an entry whose command couldn't be read are the user's to update.
+        assert!(!stranded(&old(Some("pencraft")), &gone));
+        assert!(!stranded(&old(Some("/opt/wrap.sh")), &gone));
+        assert!(!stranded(&old(None), &gone));
+    }
+
+    #[test]
+    fn the_start_updates_only_entries_whose_program_is_gone() {
+        let home = home("settle");
+        let kept_exe = home.join("tools").join("pencraft");
+        let gone = config(&home, App::Cursor, &format!(r#"{{"mcpServers":{{"pencraft":{{"command":"{OLD_EXE}","args":["mcp"]}}}}}}"#));
+        let by_name = config(&home, App::ClaudeDesktop, r#"{"mcpServers":{"pencraft":{"command":"pencraft","args":["mcp"]}}}"#);
+        let there = format!("[mcp_servers.pencraft]\ncommand = \"{}\"\n", kept_exe.display());
+        let still = config(&home, App::Codex, &there);
+        let by_name_before = std::fs::read_to_string(&by_name).unwrap();
+        let settled = settle(&home, &[], Path::new(EXE), &|path| path == kept_exe);
+        assert_eq!(settled.updated, [App::Cursor]);
+        assert_eq!(settled.left.iter().map(|old| old.app).collect::<Vec<_>>(), [App::Codex, App::ClaudeDesktop]);
+        let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&gone).unwrap()).unwrap();
+        assert_eq!(value["mcpServers"]["quill"]["command"], EXE);
+        assert_eq!(std::fs::read_to_string(&by_name).unwrap(), by_name_before);
+        assert_eq!(std::fs::read_to_string(&still).unwrap(), there);
+        let said = told(&settled).unwrap();
+        assert!(
+            said.starts_with("Cursor now reaches Quill") && said.contains("Settings → MCP") && !said.to_lowercase().contains(OLD_SERVER),
+            "{said}"
+        );
+        std::fs::remove_dir_all(home).unwrap();
+    }
+
+    #[test]
+    fn what_the_start_tells() {
+        let left = Old { app: App::Codex, at: Where::File(PathBuf::from("/x")), command: None };
+        assert_eq!(told(&Settled::default()), None);
+        let both = Settled { updated: vec![App::ClaudeDesktop, App::Cursor, App::Grok], left: Vec::new() };
+        assert_eq!(
+            told(&both).as_deref(),
+            Some(
+                "Claude Desktop, Cursor and Grok now reach Quill under its new name: the programs their setups ran are gone, so Quill updated them."
+            )
+        );
+        assert_eq!(
+            told(&Settled { updated: Vec::new(), left: vec![left] }).as_deref(),
+            Some("Some AI apps still reach Quill under its old name. Update them in Settings → MCP.")
+        );
+    }
+
     /// A fake AI program at `home/bin/claude` that keeps its MCP servers as files beside it and writes each
     /// command line it is run with into `claude.log`. Adding the new entry fails unless `add_works`.
     #[cfg(unix)]
@@ -539,6 +658,17 @@ mod tests {
         let again = find(&home, &[(App::ClaudeCode, program.clone())]);
         assert!(update(&again[0], Path::new(EXE)).is_err());
         assert!(home.join("bin").join("claude.old").exists());
+        std::fs::remove_dir_all(home).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cli_client_whose_program_is_gone_is_updated_at_the_start() {
+        let home = home("cli-settle");
+        let program = fake_program(&home, true);
+        let settled = settle(&home, &[(App::ClaudeCode, program.clone())], Path::new(EXE), &|_| false);
+        assert_eq!(settled, Settled { updated: vec![App::ClaudeCode], left: Vec::new() });
+        assert_eq!(runs(&program).last().unwrap(), &format!("mcp add -s user quill -- {EXE} mcp"));
         std::fs::remove_dir_all(home).unwrap();
     }
 

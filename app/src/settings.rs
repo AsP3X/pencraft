@@ -2122,6 +2122,25 @@ pub fn look_for_old_clients(agents: &Agents, ctx: &egui::Context) -> Option<mpsc
     started.ok().map(|_| receive)
 }
 
+/// Looks on another thread for the AI apps that still reach Quill under the old name, and updates those whose
+/// setup ran an older version's program that is gone ([`clients::settle`]).
+// Agent: SPAWNS one short-lived thread, which READS and WRITES the AI apps' settings and RUNS the agent programs'
+// `mcp` commands, and WAKES the UI when done; `None` when there is no home folder, no program of Quill's own, or
+// the thread couldn't start.
+pub fn settle_old_clients(agents: &Agents, ctx: &egui::Context) -> Option<mpsc::Receiver<clients::Settled>> {
+    let home = crate::imagery::store::home()?;
+    let exe = crate::legacy::own_program()?;
+    let agents = agents.clone();
+    let (send, receive) = mpsc::channel();
+    let wake = ctx.clone();
+    let started = std::thread::Builder::new().name("settle-old-ai-apps".to_owned()).spawn(move || {
+        // Nobody may listen any more, which is fine.
+        let _unheard = send.send(clients::settle(&home, &ai_programs(&agents), &exe, &|path| path.exists()));
+        wake.request_repaint();
+    });
+    started.ok().map(|_| receive)
+}
+
 /// A number of pixels.
 fn pixels(ui: &mut Ui, value: &mut f32) {
     ui.add(egui::DragValue::new(value).range(1.0..=1000.0).speed(0.2).max_decimals(0).suffix(" px"));
