@@ -74,9 +74,14 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 ; take their place, so only "Quill" is left after an update.
 Type: files; Name: "{autoprograms}\{#OldName}.lnk"
 Type: files; Name: "{autodesktop}\{#OldName}.lnk"
-; Transition (old name): remove in the cleanup release. The folder of the old install, with the program and uninstaller in it.
+; Transition (old name): remove in the cleanup release. What the old install put in its folder: the program and the uninstaller files, nothing else.
 ; It is only known when InitializeWizard found the install in a folder of the old name.
-Type: filesandordirs; Name: "{code:OldFolder}"; Check: HasOldFolder
+Type: files; Name: "{code:OldFolder}\{#OldExe}"; Check: HasOldFolder
+Type: files; Name: "{code:OldFolder}\unins*.exe"; Check: HasOldFolder
+Type: files; Name: "{code:OldFolder}\unins*.dat"; Check: HasOldFolder
+Type: files; Name: "{code:OldFolder}\unins*.msg"; Check: HasOldFolder
+; Transition (old name): remove in the cleanup release. The folder itself goes only when it is empty: whatever else is in it belongs to the user.
+Type: dirifempty; Name: "{code:OldFolder}"; Check: HasOldFolder
 
 [Files]
 Source: "{#ExePath}"; DestDir: "{app}"; DestName: "{#AppExe}"; Flags: ignoreversion
