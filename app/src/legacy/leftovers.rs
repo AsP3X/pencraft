@@ -4,7 +4,9 @@
 
 // Human: Quill doesn't continue while an older version is installed beside it (`app::gate`). An older version
 // is found by what it is, not by where it is: a Mac app by its app ID, a Windows install by its uninstall
-// entry, and a plain program on PATH by its file name. Quill's own copies never count, nor anything in the
+// entry, and a plain program by its file name: on PATH, and on Windows also in the old install folders and among
+// the running programs (a program an AI app holds open outlives its uninstaller, and would start the older version
+// again). Quill's own copies never count, nor anything in the
 // Trash or the Recycle Bin, nor a copy on a volume that can't be written to (a mounted disk image, a Time
 // Machine backup), since none of those starts by itself.
 // Agent: `find` READS the disk and the registry and RUNS `mdfind`, `plutil`, `mount`, `ps`, `reg` and
@@ -221,16 +223,22 @@ pub fn find() -> Vec<Copy> {
     let trash: Vec<PathBuf> = home.iter().map(|home| home.join(".Trash")).collect();
     let mounts = if cfg!(target_os = "macos") { read_only_mounts(&printed("/sbin/mount", &[]).unwrap_or_default()) } else { Vec::new() };
     let read_only = |path: &Path| mounts.iter().any(|mount| path.starts_with(mount));
+    let processes = process_paths();
     let mut found: Vec<(PathBuf, How)> = Vec::new();
     // Human: the programs of older versions on PATH; one in an install's folder is removed with that install.
+    // On Windows also the program left in an old install folder, and one that runs, when its install is gone.
+    let mut candidates: Vec<PathBuf> =
+        crate::settings::program_folders().iter().flat_map(|folder| OLD_PROGRAMS.map(|name| folder.join(name))).collect();
+    if cfg!(windows) {
+        candidates.extend(left_places(&|name| std::env::var_os(name)));
+        candidates.extend(running_old_programs(&processes, &is_old_program));
+    }
     let mut programs: Vec<PathBuf> = Vec::new();
-    for folder in crate::settings::program_folders() {
-        for name in OLD_PROGRAMS {
-            let path = folder.join(name);
-            let real = path.canonicalize().map_or_else(|_| path.clone(), plain_path);
-            if path.is_file() && is_old_program(&path) && counts(&real, &own, &trash, &read_only) && !programs.contains(&path) {
-                programs.push(path);
-            }
+    for path in candidates {
+        let real = path.canonicalize().map_or_else(|_| path.clone(), plain_path);
+        let known = programs.iter().any(|program| same_place(program, &path));
+        if !known && path.is_file() && is_old_program(&path) && counts(&real, &own, &trash, &read_only) {
+            programs.push(path);
         }
     }
     if cfg!(target_os = "macos") {
@@ -261,7 +269,6 @@ pub fn find() -> Vec<Copy> {
             found.push((path, How::Program));
         }
     }
-    let processes = process_paths();
     let mut copies: Vec<Copy> = Vec::new();
     for (at, how) in found {
         if !copies.iter().any(|copy| copy.at == at) {
@@ -269,6 +276,51 @@ pub fn find() -> Vec<Copy> {
         }
     }
     copies
+}
+
+/// Whether a program of an older version runs now, other than this one.
+// Agent: RUNS `ps` or `powershell` and waits for it (on Windows up to a second or so).
+#[must_use]
+pub fn old_version_runs() -> bool {
+    let own = std::env::current_exe().ok();
+    running_old_programs(&process_paths(), &is_old_program).iter().any(|program| own.as_ref() != Some(program))
+}
+
+/// The places on Windows where an older version's program may be left once its install is gone: the old install
+/// folder in Program Files (in either of its views) and in the user's own programs, as the variables (`var`)
+/// name them.
+#[must_use]
+fn left_places(var: &dyn Fn(&str) -> Option<OsString>) -> Vec<PathBuf> {
+    let mut places: Vec<PathBuf> = Vec::new();
+    for (variable, below) in [("ProgramFiles", None), ("ProgramW6432", None), ("LOCALAPPDATA", Some("Programs"))] {
+        let Some(root) = var(variable).filter(|root| !root.is_empty()) else { continue };
+        let folder = below.map_or_else(|| PathBuf::from(&root), |below| Path::new(&root).join(below));
+        let program = folder.join(OLD_INSTALL_FOLDER).join(OLD_PROGRAMS[1]);
+        if !places.iter().any(|place| same_place(place, &program)) {
+            places.push(program);
+        }
+    }
+    places
+}
+
+/// The running programs in `listing` ([`process_paths`]) that are an older version's, each once: they have the
+/// old program's name and no Quill program beside them (`is_old` says, as [`is_old_program`] does).
+#[must_use]
+fn running_old_programs(listing: &str, is_old: &dyn Fn(&Path) -> bool) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = Vec::new();
+    for line in listing.lines().map(str::trim).filter(|line| !line.is_empty()) {
+        let path = PathBuf::from(line);
+        let named_old = path.file_name().is_some_and(|name| OLD_PROGRAMS.iter().any(|old| name.eq_ignore_ascii_case(old)));
+        if named_old && is_old(&path) && !found.iter().any(|known| same_place(known, &path)) {
+            found.push(path);
+        }
+    }
+    found
+}
+
+/// Whether `a` and `b` are the same place; on Windows, whatever their capitals.
+fn same_place(a: &Path, b: &Path) -> bool {
+    if cfg!(windows) { a.to_string_lossy().to_lowercase() == b.to_string_lossy().to_lowercase() } else { a == b }
 }
 
 /// Removes `copy`: a Mac app goes into the Trash, a Windows install is uninstalled by its own uninstaller, and a
@@ -837,6 +889,38 @@ mod tests {
         assert!(runs_inside(listing, &Path::new("/Applications").join(OLD_BUNDLE)));
         assert!(!runs_inside(listing, Path::new("/Applications/Quill.app")));
         assert_eq!(runs_inside("C:\\PROGRAM FILES\\PENCRAFT\\PENCRAFT.EXE\r\n", Path::new(r"C:\Program Files\Pencraft")), cfg!(windows));
+    }
+
+    #[test]
+    fn the_old_install_folders_are_looked_in() {
+        let set = |name: &str| match name {
+            // Human: a 64-bit Quill sees the same folder under both names.
+            "ProgramFiles" | "ProgramW6432" => Some(OsString::from("/pf")),
+            "LOCALAPPDATA" => Some(OsString::from("/me/local")),
+            _ => None,
+        };
+        assert_eq!(left_places(&set), [PathBuf::from("/pf/Pencraft/pencraft.exe"), PathBuf::from("/me/local/Programs/Pencraft/pencraft.exe")]);
+        let only_32 = |name: &str| (name == "ProgramFiles").then(|| OsString::from("/pf86"));
+        assert_eq!(left_places(&only_32), [PathBuf::from("/pf86/Pencraft/pencraft.exe")]);
+        assert_eq!(left_places(&|_| Some(OsString::new())), Vec::<PathBuf>::new());
+    }
+
+    #[test]
+    fn a_running_old_program_is_found_but_not_the_alias() {
+        // Human: an AI app holds the old program open, so it outlived its uninstaller; Quill's alias runs too.
+        let listing =
+            "/sbin/launchd\n\n/pf/Pencraft/pencraft.exe\n/pf/Quill/pencraft.exe\n/pf/Pencraft/pencraft.exe\n/pf/Quill/quill.exe\n/bin/pencrafty\n";
+        let old = |path: &Path| !path.starts_with("/pf/Quill");
+        assert_eq!(running_old_programs(listing, &old), [PathBuf::from("/pf/Pencraft/pencraft.exe")]);
+        assert_eq!(running_old_programs("/pf/Quill/pencraft.exe\n/pf/Quill/quill.exe\n", &old), Vec::<PathBuf>::new());
+        // Human: with the program found, the copy it is runs, and is not removed while it does.
+        let copy = Copy {
+            at: PathBuf::from("/pf/Pencraft/pencraft.exe"),
+            how: How::Program,
+            running: runs_inside(listing, Path::new("/pf/Pencraft/pencraft.exe")),
+        };
+        assert!(copy.running);
+        assert_eq!(remove_with(&copy, &|_| Ok(Some(0))), Err("Quit the older version first.".to_owned()));
     }
 
     #[test]

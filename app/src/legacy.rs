@@ -152,24 +152,37 @@ pub fn get_moving(
 
 /// Moves the data folder in the home folder and the settings folder in the config folder to their new names,
 /// and says in the log when one stays. On a Mac it also removes what macOS kept under the old app ID.
-// Agent: WRITES (renames, and removes the old app ID's files) in the real home and config folders: only the
-// start of a window run calls it.
+// Human: while an older version runs, its folders stay where they are: it would make the old folder again and go
+// on writing there, and what it wrote would be left behind. The gate then has the user quit it, and the next
+// start moves them. The running programs are only asked for when there is a folder to move.
+// Agent: WRITES (renames, and removes the old app ID's files) in the real home and config folders, and may RUN
+// `ps` or `powershell` (`leftovers::old_version_runs`): only the start of a window run calls it.
 pub fn settle_home() {
+    let runs = std::cell::OnceCell::new();
+    let old_runs = || *runs.get_or_init(leftovers::old_version_runs);
     if let Some(home) = crate::imagery::store::home() {
-        settle(&home.join(OLD_FOLDER), &home.join(NEW_FOLDER));
+        settle(&home.join(OLD_FOLDER), &home.join(NEW_FOLDER), &old_runs);
         if cfg!(target_os = "macos") {
             forget_old_app_id(&home);
         }
     }
     if let Some(config) = dirs::config_dir() {
-        settle(&config.join(OLD_SETTINGS_FOLDER), &config.join(NEW_SETTINGS_FOLDER));
+        settle(&config.join(OLD_SETTINGS_FOLDER), &config.join(NEW_SETTINGS_FOLDER), &old_runs);
     }
 }
 
-fn settle(old: &Path, new: &Path) {
-    if let Moved::Kept(reason) = move_folder(old, new) {
+/// Moves the folder `old` to `new` as [`move_folder`] does, unless an older version runs (`old_runs` says, asked
+/// only when there is something to move); says in the log when the old folder stays.
+fn settle(old: &Path, new: &Path, old_runs: &dyn Fn() -> bool) -> Moved {
+    let moved = if old.exists() && !new.exists() && old_runs() {
+        Moved::Kept(format!("{} stays while an older version is running", old.display()))
+    } else {
+        move_folder(old, new)
+    };
+    if let Moved::Kept(reason) = &moved {
         log::warn!("the folder of older versions stays: {reason}");
     }
+    moved
 }
 
 /// Removes the window state and the preferences macOS kept for the old app ID in `home`, when they are there.
@@ -360,6 +373,30 @@ mod tests {
         let home = folder("nothing");
         assert_eq!(move_folder(&home.join(OLD_FOLDER), &home.join(NEW_FOLDER)), Moved::Nothing);
         assert!(!home.join(NEW_FOLDER).exists());
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn folders_stay_while_an_older_version_runs() {
+        let home = folder("runs");
+        let (old, new) = (home.join(OLD_FOLDER), home.join(NEW_FOLDER));
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::write(old.join("a.json"), "old").unwrap();
+        assert!(matches!(settle(&old, &new, &|| true), Moved::Kept(_)));
+        assert!(old.join("a.json").exists() && !new.exists());
+        // Human: once it has been quit, the next start moves them.
+        assert_eq!(settle(&old, &new, &|| false), Moved::Moved);
+        assert!(new.join("a.json").exists() && !old.exists());
+        // Human: with nothing to move, the running programs aren't asked for.
+        let asked = std::cell::Cell::new(false);
+        let ask = || {
+            asked.set(true);
+            true
+        };
+        assert_eq!(settle(&old, &new, &ask), Moved::Nothing);
+        std::fs::create_dir_all(&old).unwrap();
+        assert!(matches!(settle(&old, &new, &ask), Moved::Kept(_)));
+        assert!(!asked.get() && old.exists());
         std::fs::remove_dir_all(&home).unwrap();
     }
 
