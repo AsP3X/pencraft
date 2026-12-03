@@ -7,7 +7,7 @@ What changed in each version of Quill (it had another name up to 0.3.28). The fo
 The section of a version is that release's notes, and it is what people read
 in the app before they download the update. Write it for them.
 
-## [Unreleased]
+## [0.5.0] - 2026-12-03
 
 Quill now uses its own name everywhere, and moves what older versions left
 behind so that nothing is lost.
