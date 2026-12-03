@@ -18,12 +18,16 @@
 
 #define AppName "Quill"
 #define AppFolder "Quill"
+; The three old names below carry their marker on the line above: the preprocessor takes no comment after a #define.
 ; The name the shortcuts had before the app was renamed; an update removes them.
-#define OldName "Pencraft" // Transition (old name): remove in the cleanup release.
+; Transition (old name): remove in the cleanup release.
+#define OldName "Pencraft"
 ; The program under its old name too, so a command line found through PATH keeps working.
-#define OldExe "pencraft.exe" // Transition (old name): remove in the cleanup release.
+; Transition (old name): remove in the cleanup release.
+#define OldExe "pencraft.exe"
 ; The ending of the old design files, which Quill still opens.
-#define OldExt "pencraft" // Transition (old name): remove in the cleanup release.
+; Transition (old name): remove in the cleanup release.
+#define OldExt "pencraft"
 #define AppExe "quill.exe"
 #define Publisher "Quill"
 #ifndef AppVersion

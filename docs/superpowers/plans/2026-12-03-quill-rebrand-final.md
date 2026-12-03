@@ -33,12 +33,13 @@ Migration is either automatic and lossless (folders, settings, keychain, app ID,
 
 - New names: Cargo package and program `quill` / `quill.exe`; app ID `dev.quill.desktop`; bundle `Quill.app`; Windows install folder `Quill`; data folder `~/.quill`; settings app ID `quill` (environment variable `QUILL_CONFIG_DIR`); keychain service `Quill`; MCP server name `quill`; document stamp key `"quill"`; Windows ProgID `Quill.Design`; registry key `Software\Quill`; release files `quill-<version>-setup.exe`, `quill-<version>-x64.msi`, `quill-<version>-x64.exe`, `quill-<version>-macos-universal.dmg`; build variables `QUILL_SIGN_IDENTITY`, `QUILL_NOTARY_PROFILE`, `QUILL_NOTARY_KEY`, `QUILL_NOTARY_KEY_ID`, `QUILL_NOTARY_ISSUER`, `QUILL_BLESS`, `QUILL_REQUIRE_GPU`.
 - Old names, and only inside transition code: `pencraft`, `Pencraft.app`, `~/.pencraft`, `.pencraft` files, app ID `dev.pencraft.desktop`, settings app ID `pencraft` (`PENCRAFT_CONFIG_DIR`), keychain service `Pencraft`, MCP name `pencraft`, stamp key `"pencraft"`, ProgID `Pencraft.Design`, registry key `Software\Pencraft`, install folder `Pencraft`.
-- Transition code is `app/src/legacy.rs` and `app/src/legacy/` as a whole (the marker once, at the top of each file), plus single lines elsewhere. Each single line carries, on that same line, `// Transition (old name): remove in the cleanup release.` (`#` in scripts, `;` in `.iss`, `<!-- -->` in `.wxs`).
+- Transition code is `app/src/legacy.rs` and `app/src/legacy/` as a whole (the marker once, at the top of each file), plus single lines elsewhere. Each single line carries, on that same line, `// Transition (old name): remove in the cleanup release.` (`#` in scripts, `;` in `.iss`, `<!-- -->` in `.wxs`). The one exception is a `#define` in `.iss`: Inno's preprocessor takes no comment after it, so its marker is a `;` comment on the line directly above.
 - Code outside `legacy` never spells the old name: it uses the `legacy` constants. That includes identifiers such as variables named `pencraft` (`settings.rs:2160-2167`, `:2209`), `was_pencraft`, and test fixture names.
 - **Acceptance check for the rebranding release:**
   ```sh
-  git grep -n -i pencraft -- ':!app/src/legacy.rs' ':!app/src/legacy' ':!docs/superpowers/plans/2026-12-03-quill-rebrand-final.md' | grep -v 'Transition (old name)'
+  git grep -n -i pencraft -- ':!app/src/legacy.rs' ':!app/src/legacy' ':!docs/superpowers/plans/2026-12-03-quill-rebrand-final.md' | grep -v 'Transition (old name)' | grep -v -E '^installer/quill\.iss:[0-9]+:#define Old(Name|Exe|Ext) '
   ```
+  The last filter lets through the three `#define` lines in `installer/quill.iss`, whose marker stands on the line above (check that it does).
   It must print nothing. This plan is the one document allowed to name the old name; the cleanup release deletes it.
 - Migration never deletes user data that hasn't been copied successfully first. Each move is either a single rename, or a copy followed by a check that the copy is there, followed by removing the old one.
 - `update.rs:39` `REPOSITORIES` stays `["AsP3X/quill", "AsP3X/pencraft"]` for the transition.
