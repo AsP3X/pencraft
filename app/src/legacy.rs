@@ -52,6 +52,26 @@ const OLD_CONFIG_VARIABLE: &str = "PENCRAFT_CONFIG_DIR";
 /// The variable that chooses the settings folder now.
 const NEW_CONFIG_VARIABLE: &str = "QUILL_CONFIG_DIR";
 
+/// Quill's own program: the one that runs, or the Quill program beside it when this run was started through the
+/// alias with the old name that the Windows installers put beside Quill (an AI app running the old command does).
+/// What is written into another app's settings is always Quill's own program, never the alias.
+#[must_use]
+pub fn own_program() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    Some(program_beside(exe, &Path::is_file))
+}
+
+/// `exe`, or the Quill program beside it when `exe` has the name of an older version's program and a Quill
+/// program is there (`is_file` says).
+#[must_use]
+fn program_beside(exe: PathBuf, is_file: &dyn Fn(&Path) -> bool) -> PathBuf {
+    let old = exe.file_name().is_some_and(|name| clients::OLD_PROGRAMS.iter().any(|program| name.eq_ignore_ascii_case(program)));
+    if !old {
+        return exe;
+    }
+    clients::NEW_PROGRAMS.iter().map(|name| exe.with_file_name(name)).find(|program| is_file(program)).unwrap_or(exe)
+}
+
 /// What [`move_folder`] did.
 #[expect(clippy::enum_variant_names, reason = "the names read well at the call: `Moved::Moved`")]
 #[derive(Debug, PartialEq, Eq)]
@@ -407,6 +427,20 @@ mod tests {
         // Human: with nothing left to remove, nothing happens.
         forget_old_app_id(&home);
         std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn own_program_is_quill_beside_the_alias() {
+        let folder = Path::new("/pf/Quill");
+        let quill = |path: &Path| path == folder.join("quill.exe");
+        assert_eq!(program_beside(folder.join("pencraft.exe"), &quill), folder.join("quill.exe"));
+        assert_eq!(program_beside(folder.join("PENCRAFT.EXE"), &quill), folder.join("quill.exe"));
+        assert_eq!(program_beside(folder.join("quill.exe"), &quill), folder.join("quill.exe"));
+        // Human: an older version's program with no Quill beside it is what runs; nothing else is made up.
+        assert_eq!(program_beside(PathBuf::from("/tools/pencraft.exe"), &quill), PathBuf::from("/tools/pencraft.exe"));
+        let mac = Path::new("/Applications/Quill.app/Contents/MacOS");
+        assert_eq!(program_beside(mac.join("pencraft"), &|path| path == mac.join("quill")), mac.join("quill"));
+        assert_eq!(program_beside(mac.join("quill"), &|_| false), mac.join("quill"));
     }
 
     fn variables(set: &[(&'static str, &'static str)]) -> impl Fn(&str) -> Option<OsString> {

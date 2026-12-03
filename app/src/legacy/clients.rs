@@ -24,6 +24,8 @@ use super::OLD_BUNDLE;
 pub const OLD_SERVER: &str = "pencraft";
 /// The program of older versions, by its file names.
 pub const OLD_PROGRAMS: [&str; 2] = ["pencraft", "pencraft.exe"];
+/// Quill's own program, by its file names.
+pub const NEW_PROGRAMS: [&str; 2] = ["quill", "quill.exe"];
 /// The name Quill's tool server has now.
 const NEW_SERVER: &str = "quill";
 /// What the copy of a settings file is called: the file's own name with this after it.

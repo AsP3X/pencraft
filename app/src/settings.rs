@@ -1950,7 +1950,7 @@ fn mcp_page(
     });
 
     heading(ui, "Connect an AI app", palette);
-    let program = std::env::current_exe().map_or_else(|_| "quill".to_owned(), |path| path.display().to_string());
+    let program = crate::legacy::own_program().map_or_else(|| "quill".to_owned(), |path| path.display().to_string());
     let setups = client_setups(&program);
     card(ui, palette, |rows| {
         rows.block(|ui| {
@@ -2078,7 +2078,7 @@ impl Older {
     // WAKES the UI after each row.
     fn update(&mut self, which: &[usize], ctx: &egui::Context) -> bool {
         let Some(found) = &self.found else { return false };
-        let Ok(exe) = std::env::current_exe() else { return false };
+        let Some(exe) = crate::legacy::own_program() else { return false };
         let rows: Vec<(usize, clients::Old)> = which.iter().filter_map(|&at| Some((at, found.get(at)?.0.clone()))).collect();
         let (send, receive) = mpsc::channel();
         let wake = ctx.clone();
@@ -2333,7 +2333,7 @@ fn hook_line(command: &str, exe: &str) -> String {
 // Agent: SPAWNS one short-lived thread, which runs the program and WAKES the UI with what to tell the user;
 // WRITES the program's own settings file, on the user's click only.
 fn hook(program: PathBuf, ctx: &egui::Context) -> Option<mpsc::Receiver<String>> {
-    let exe = std::env::current_exe().ok()?;
+    let exe = crate::legacy::own_program()?;
     let (send, receive) = mpsc::channel();
     let wake = ctx.clone();
     let started = std::thread::Builder::new().name("hook-agent".to_owned()).spawn(move || {
@@ -2377,7 +2377,7 @@ fn cli_tools(
         return;
     }
     ui.add_space(theme::SETTINGS_PART_GAP);
-    let exe = std::env::current_exe().map_or_else(|_| "quill".to_owned(), |path| path.display().to_string());
+    let exe = crate::legacy::own_program().map_or_else(|| "quill".to_owned(), |path| path.display().to_string());
     egui::Frame::new()
         .fill(palette.hover)
         .corner_radius(theme::SETTINGS_CODE_RADIUS)

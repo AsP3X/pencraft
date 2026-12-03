@@ -16,7 +16,7 @@ use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use super::clients::OLD_PROGRAMS;
+use super::clients::{NEW_PROGRAMS, OLD_PROGRAMS};
 use super::{OLD_APP_ID, OLD_ENDING, OLD_UPGRADE_CODE};
 
 /// What is said when a copy is removed while it runs.
@@ -209,7 +209,7 @@ fn plain_path(path: PathBuf) -> PathBuf {
 pub fn is_old_program(path: &Path) -> bool {
     let Some(name) = path.file_name() else { return false };
     let old = OLD_PROGRAMS.iter().any(|program| name.eq_ignore_ascii_case(program));
-    old && !["quill", "quill.exe"].iter().any(|own| path.with_file_name(own).is_file())
+    old && !NEW_PROGRAMS.iter().any(|own| path.with_file_name(own).is_file())
 }
 
 /// Finds the installed copies of older versions.
