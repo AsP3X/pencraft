@@ -647,6 +647,8 @@ pub struct Settings {
     pub open: bool,
     /// The user asked to look for a newer version now; the app takes this away and looks.
     pub check_now: bool,
+    /// The user asked to update the files of older versions in a folder; the app takes this away and asks which.
+    pub update_files_now: bool,
     page: Page,
     /// What is typed into the search field over the list of pages.
     query: String,
@@ -718,6 +720,7 @@ impl Default for Settings {
         Settings {
             open: false,
             check_now: false,
+            update_files_now: false,
             page: Page::default(),
             query: String::new(),
             provider_query: String::new(),
@@ -916,7 +919,7 @@ impl Settings {
                             self.results(ui, prefs, palette);
                         } else {
                             match self.page {
-                                Page::General => general(ui, prefs, facts, palette, &mut self.check_now),
+                                Page::General => general(ui, prefs, facts, palette, &mut self.check_now, &mut self.update_files_now),
                                 Page::Canvas => canvas_page(ui, prefs, palette),
                                 Page::Agents => self.agents(ui, prefs, facts, palette, &mut notice),
                                 Page::Chat => chat_page(ui, &mut prefs.agents, facts, palette),
@@ -1663,7 +1666,7 @@ fn missing(ui: &mut Ui, what: Option<&str>, palette: Palette) {
 }
 
 /// The General page: the window's look, and updates.
-fn general(ui: &mut Ui, prefs: &mut Prefs, facts: &Facts<'_>, palette: Palette, check_now: &mut bool) {
+fn general(ui: &mut Ui, prefs: &mut Prefs, facts: &Facts<'_>, palette: Palette, check_now: &mut bool, update_files_now: &mut bool) {
     title(ui, "General", palette);
     heading(ui, "Appearance", palette);
     card(ui, palette, |rows| {
@@ -1694,6 +1697,15 @@ fn general(ui: &mut Ui, prefs: &mut Prefs, facts: &Facts<'_>, palette: Palette, 
             choices[0].clone_into(&mut prefs.updates.every);
         }
         rows.row("Check every", None, Lead::Nothing, |ui| choice(ui, "update-every", &mut prefs.updates.every, &choices, palette));
+    });
+    heading(ui, "Older files", palette);
+    card(ui, palette, |rows| {
+        let says = "Writes the files that older versions made, in a folder you choose, as Quill writes them now. Nothing is deleted.";
+        rows.row("Update files from older versions", Some(says), Lead::Nothing, |ui| {
+            if button(ui, "Choose folder\u{2026}", None, Kind::Outline, true, palette).clicked() {
+                *update_files_now = true;
+            }
+        });
     });
 }
 

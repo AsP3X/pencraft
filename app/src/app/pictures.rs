@@ -1600,7 +1600,7 @@ mod tests {
     /// A document saved in a folder of its own (named after `name`) beside a picture `a.png`, with layers whose
     /// fills name pictures in each way a fill can.
     fn pictured(name: &str) -> (PathBuf, Editor) {
-        let folder = std::env::temp_dir().join(format!("pencraft-pictures-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-pictures-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         std::fs::write(folder.join("a.png"), b"a picture").unwrap();
@@ -1627,7 +1627,7 @@ mod tests {
 
     /// An empty folder of this test's own, named after `name`.
     fn empty(name: &str) -> PathBuf {
-        let folder = std::env::temp_dir().join(format!("pencraft-pictures-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-pictures-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         folder
@@ -1780,12 +1780,13 @@ mod tests {
     }
 
     #[test]
-    fn a_pencraft_file_is_not_written_and_a_packed_file_named_pen_is_not_read_as_text() {
+    fn a_file_of_an_older_version_is_not_written_and_a_packed_file_named_pen_is_not_read_as_text() {
         let folder = empty("old-bundle");
         let mut editor = Editor::new(pen_doc::Document::default(), None, 7);
-        editor.move_to(folder.join("old.pencraft")).unwrap();
+        let old = folder.join(format!("old.{}", crate::legacy::OLD_ENDING));
+        editor.move_to(old.clone()).unwrap();
         assert!(editor.save().unwrap_err().contains(".quill"));
-        assert!(!folder.join("old.pencraft").exists());
+        assert!(!old.exists());
         // Saved as a `.quill` file, then given the wrong ending by hand.
         editor.move_to(folder.join("new.quill")).unwrap();
         editor.save().unwrap();
@@ -1844,7 +1845,7 @@ mod tests {
         let folder = empty("stays");
         // Nothing can be written beside a file that lies in a file.
         std::fs::write(folder.join("blocked"), b"a file, not a folder").unwrap();
-        let old = folder.join("blocked").join("site.pencraft");
+        let old = folder.join("blocked").join(format!("site.{}", crate::legacy::OLD_ENDING));
         let mut editor = Editor::new(pen_doc::Document::default(), Some(old.clone()), 7);
         let before = editor.place();
         editor.move_to(crate::bundle::successor(&old).unwrap()).unwrap();
@@ -2449,7 +2450,7 @@ mod tests {
 
     #[test]
     fn a_small_picture_of_a_file_is_made_or_found_impossible() {
-        let folder = std::env::temp_dir().join(format!("pencraft-pictures-thumb-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-pictures-thumb-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         let wide = folder.join("wide.png");

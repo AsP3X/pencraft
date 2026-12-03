@@ -48,6 +48,8 @@ enum Then {
     /// Add the chosen pictures as references to the row of the Generate Image dialog opened for the document
     /// with this id ([`Editor::id`]), if it is still open for it.
     Reference(u64),
+    /// Write the files of older versions in the chosen folder as Quill writes them now.
+    Sweep,
 }
 
 /// An unsaved-changes question waiting for an answer.
@@ -208,6 +210,8 @@ pub struct App {
     /// end they are sent into.
     tool_calls: std::sync::mpsc::Receiver<crate::link::Call>,
     tool_send: std::sync::mpsc::Sender<crate::link::Call>,
+    /// The update of the files of older versions in a folder, while it runs on another thread.
+    sweeping: Option<std::sync::mpsc::Receiver<crate::legacy::files::Swept>>,
     /// The chats with an AI model: one for each open document that has been talked in, and the home screen's.
     talks: Vec<talk::Talk>,
     /// How many chats this run has started; the next one's number follows from it.
@@ -446,6 +450,7 @@ const CLIPBOARD_KEY: &str = "pencraftNodes";
 
 impl App {
     /// Builds the app from the eframe creation context.
+    #[expect(clippy::too_many_lines, reason = "one list of the app's fields")]
     pub fn new(cc: &eframe::CreationContext<'_>, launch: Launch) -> App {
         install_drawing(cc);
         sweep_working_folders();
@@ -486,6 +491,7 @@ impl App {
             link: None,
             tool_calls,
             tool_send,
+            sweeping: None,
             talks: Vec::new(),
             talks_made: 0,
             shown: 0,
@@ -852,7 +858,9 @@ impl App {
     }
 
     fn ask_open(&mut self) {
-        self.dialogs.ask(FileDialog::open_many().title("Open").filter("Design files", &[bundle::ENDING, bundle::PLAIN, bundle::OLD]), Then::Open);
+        // Transition (old name): remove in the cleanup release.
+        let endings = [bundle::ENDING, bundle::PLAIN, crate::legacy::OLD_ENDING];
+        self.dialogs.ask(FileDialog::open_many().title("Open").filter("Design files", &endings), Then::Open);
     }
 
     fn save(&mut self, tab: usize, close: bool) {
@@ -870,7 +878,7 @@ impl App {
             self.ask_save("Save", tab, close);
             return;
         }
-        // Human: a `.pen` document, an old `.pencraft` bundle and a document opened from a file of any other
+        // Human: a `.pen` document, a bundle of an older version and a document opened from a file of any other
         // name are opened, not saved to: they are saved as a `.quill` file beside them, and stay as they are. A `.quill` file of that name that is
         // there already is somebody's: the user says where to.
         let (mut renamed, mut from) = (None, moved);
@@ -1118,6 +1126,7 @@ impl App {
             // Human: it opens only for a document in front (`open_picture_dialog`).
             Command::GenerateImage => self.open_picture_dialog(),
             Command::Settings => self.settings.open_general(),
+            Command::UpdateOldFiles => self.dialogs.ask(FileDialog::folder().title("Update files from older versions in"), Then::Sweep),
             Command::CheckForUpdates => {
                 self.say("Looking for a new version…");
                 self.updates.look_now(ctx);
@@ -1224,7 +1233,7 @@ impl App {
         self.native_menu = Some(menu);
     }
 
-    fn handle_dialog_answers(&mut self) {
+    fn handle_dialog_answers(&mut self, ctx: &egui::Context) {
         for (then, answer) in self.dialogs.take_answers() {
             match (then, answer) {
                 (Then::Open, Answer::Paths(paths)) => {
@@ -1234,7 +1243,7 @@ impl App {
                 }
                 (Then::SaveAs { tab, close }, Answer::Paths(paths)) => {
                     let Some(path) = paths.into_iter().next() else { continue };
-                    // Human: a name ending `.pen` or `.pencraft` is refused, with how such a file is made.
+                    // Human: a name ending as a `.pen` file or a bundle of an older version does is refused, with how such a file is made.
                     let path = match bundle::ended(path, bundle::ENDING) {
                         Ok(path) => path,
                         Err(error) => {
@@ -1257,6 +1266,11 @@ impl App {
                     }
                 }
                 (Then::Export(options), Answer::Paths(paths)) => self.exports.waiting = paths.into_iter().next().map(|path| (path, options)),
+                (Then::Sweep, Answer::Paths(paths)) => {
+                    if let Some(folder) = paths.into_iter().next() {
+                        self.update_old_files(folder, ctx);
+                    }
+                }
                 (Then::Attach, Answer::Paths(paths)) => self.attach(paths),
                 (Then::Reference(doc), Answer::Paths(paths)) => self.add_references(doc, paths),
                 (Then::Import, Answer::Paths(paths)) => {
@@ -1278,6 +1292,51 @@ impl App {
                 (Then::SaveAs { close: true, .. }, Answer::Cancelled) => self.discard_confirmed = false,
                 (_, Answer::Cancelled | Answer::Message(_)) => {}
             }
+        }
+    }
+
+    /// Updates the files of older versions in `folder` on another thread, and tells the user what came of it
+    /// ([`App::tell_old_files`]).
+    // Human: the documents that are open are left as they are; their tabs save them.
+    // Agent: SPAWNS one thread, which READS and WRITES files under `folder` and WAKES the UI when it is done.
+    fn update_old_files(&mut self, folder: PathBuf, ctx: &egui::Context) {
+        if self.sweeping.is_some() {
+            self.say("Files from older versions are being updated already.");
+            return;
+        }
+        let open: Vec<PathBuf> = self.tabs.iter().filter_map(|tab| tab.path.clone()).collect();
+        let (send, receive) = std::sync::mpsc::channel();
+        let wake = ctx.clone();
+        let started = std::thread::Builder::new().name("old-files".to_owned()).spawn(move || {
+            let _ = send.send(crate::legacy::files::sweep(&folder, &open));
+            wake.request_repaint();
+        });
+        match started {
+            Ok(_) => {
+                self.sweeping = Some(receive);
+                self.say("Updating files from older versions…");
+            }
+            Err(error) => self.warn(format!("Files from older versions couldn't be updated: {error}")),
+        }
+    }
+
+    /// Tells the user what the update of old files came to, once it is done.
+    fn tell_old_files(&mut self) {
+        let Some(receive) = &self.sweeping else { return };
+        match receive.try_recv() {
+            Ok(swept) => {
+                self.sweeping = None;
+                if swept.skipped.is_empty() {
+                    self.say(swept.sentence());
+                } else {
+                    self.warn(swept.sentence());
+                }
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.sweeping = None;
+                self.warn("Updating files from older versions stopped before it was done.");
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
 
@@ -1867,6 +1926,9 @@ impl App {
         if std::mem::take(&mut self.settings.check_now) {
             self.updates.look_now(ctx);
         }
+        if std::mem::take(&mut self.settings.update_files_now) {
+            self.run(Command::UpdateOldFiles, ctx);
+        }
         if prefs.appearance.dark != dark {
             ctx.set_visuals(theme::visuals(prefs.appearance.dark));
         }
@@ -2247,6 +2309,7 @@ impl eframe::App for App {
             job.frame(ctx);
         }
         self.serve_tools(ctx);
+        self.tell_old_files();
         if self.poll_chats() {
             ctx.request_repaint();
         }
@@ -2278,7 +2341,7 @@ impl eframe::App for App {
         if self.show_film(ui) {
             return;
         }
-        self.handle_dialog_answers();
+        self.handle_dialog_answers(&ctx);
         self.finish_export(&ctx);
         self.tend_export(&ctx);
         self.native_menus(&ctx);
@@ -2419,6 +2482,7 @@ fn run_on(editor: &mut Editor, command: Command, view: egui::Rect) {
         | Command::FindLayers
         | Command::Settings
         | Command::CheckForUpdates
+        | Command::UpdateOldFiles
         | Command::ToggleInterface => {}
     }
 }

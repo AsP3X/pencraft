@@ -1266,8 +1266,8 @@ impl Editor {
     /// should know about the file that was written.
     ///
     /// # Errors
-    /// When there is no path yet, the path is not a `.quill` file's (a `.pen` document and an old `.pencraft`
-    /// bundle are opened, not saved to), the document can't be written, or the file can't be.
+    /// When there is no path yet, the path is not a `.quill` file's (a `.pen` document and a bundle of an
+    /// older version are opened, not saved to), the document can't be written, or the file can't be.
     // Human: a document is saved as a `.quill` file and as nothing else. A `.pen` file is made by an export
     // (`pictures::export_pen` in the app), which leaves the document where it is.
     // Agent: WRITES the file; READS the files it names, whole. BLOCKS on both.
@@ -1275,7 +1275,7 @@ impl Editor {
         let Some(path) = self.path.clone() else { return Err("the document has no file yet".to_owned()) };
         // Human: nothing writes the old format any more; whoever saves gives the file the new ending first.
         if crate::bundle::is_old(&path) {
-            return Err("a .pencraft file is no longer written: save it as a .quill file".to_owned());
+            return Err("a file of an older version is no longer written: save it as a .quill file".to_owned());
         }
         let Some(work) = self.unpacked() else {
             return Err("this file is opened, not saved to: save the document as a .quill file".to_owned());

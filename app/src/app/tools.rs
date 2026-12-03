@@ -174,10 +174,10 @@ fn same_file(a: &Path, b: &Path) -> bool {
 /// The path `save_document` saves under, from the `path` it was given: a `.quill` file's, with that ending put
 /// after a name that has none.
 // Human: a document is saved as a `.quill` file only. A `.pen` file is written by `export_document`, which the
-// refusal names; a `.pencraft` file by nothing any more.
+// refusal names; a file of an older version by nothing any more.
 fn save_path(path: PathBuf) -> Result<PathBuf, String> {
     if crate::bundle::is_old(&path) {
-        return Err("A .pencraft file is no longer written: give `path` the ending .quill.".to_owned());
+        return Err("A file of an older version is no longer written: give `path` the ending .quill.".to_owned());
     }
     if path.extension().is_some_and(|ending| ending.eq_ignore_ascii_case(crate::bundle::PLAIN)) {
         return Err("A document is saved as a .quill file: give `path` the ending .quill, or write a .pen file with `export_document`.".to_owned());
@@ -193,7 +193,9 @@ fn save_path(path: PathBuf) -> Result<PathBuf, String> {
 fn export_document(editor: &Editor, args: &Value, home: Option<&Path>) -> Result<Value, String> {
     let path = full_path(args, "path")?.ok_or("`export_document` needs the `path` of the .pen file to write.")?;
     if crate::bundle::is_old(&path) {
-        return Err("A .pencraft file is no longer written: `export_document` writes a .pen file, `save_document` a .quill file.".to_owned());
+        return Err(
+            "A file of an older version is no longer written: `export_document` writes a .pen file, `save_document` a .quill file.".to_owned()
+        );
     }
     if crate::bundle::is_bundle(&path) {
         return Err("`export_document` writes a .pen file: a .quill file is saved with `save_document`.".to_owned());
@@ -994,7 +996,7 @@ mod tests {
 
     #[test]
     fn the_same_file_is_found_through_a_different_spelling() {
-        let folder = std::env::temp_dir().join(format!("pencraft-tools-same-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-tools-same-{}", std::process::id()));
         std::fs::create_dir_all(folder.join("sub")).unwrap();
         let file = folder.join("a.quill");
         std::fs::write(&file, b"x").unwrap();
@@ -1006,7 +1008,7 @@ mod tests {
 
     #[test]
     fn a_document_is_exported_as_a_pen_file_and_saved_only_as_a_quill_file() {
-        let folder = std::env::temp_dir().join(format!("pencraft-tools-export-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-tools-export-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(folder.join("out")).unwrap();
         let doc = r#"{"version":"2.22","children":[{"type":"rectangle","id":"a","fill":{"type":"image","url":"./images/x.png"}}]}"#;
@@ -1039,15 +1041,15 @@ mod tests {
         // What it refuses: another kind of design file, a path that isn't whole or names no file, no path.
         let refused = |args: Value| export_document(&editor, &args, None).unwrap_err();
         assert!(refused(path("copy.quill")).contains("`save_document`") && refused(path("copy.QUILL")).contains("`save_document`"));
-        assert!(refused(path("copy.pencraft")).contains("no longer written"));
+        assert!(refused(path(&format!("copy.{}", crate::legacy::OLD_ENDING))).contains("no longer written"));
         assert!(refused(path("..")).contains("names no file"));
         assert!(refused(json!({ "path": "copy.pen" })).contains("full path") && refused(json!({})).contains("needs the `path`"));
-        assert!(!folder.join("out/copy.quill").exists() && !folder.join("out/copy.pencraft").exists());
+        assert!(!folder.join("out/copy.quill").exists() && !folder.join(format!("out/copy.{}", crate::legacy::OLD_ENDING)).exists());
         // `save_document` saves a `.quill` file and nothing else.
         assert_eq!(save_path(folder.join("home.v2")), Ok(folder.join("home.v2.quill")));
         assert_eq!(save_path(folder.join("home.QUILL")), Ok(folder.join("home.QUILL")));
         assert!(save_path(folder.join("home.pen")).is_err_and(|said| said.contains("`export_document`") && said.contains(".quill")));
-        assert!(save_path(folder.join("home.pencraft")).is_err_and(|said| said.contains("no longer written")));
+        assert!(save_path(folder.join(format!("home.{}", crate::legacy::OLD_ENDING))).is_err_and(|said| said.contains("no longer written")));
         assert!(save_path(folder.join("..")).is_err_and(|said| said.contains("names no file")));
         editor.close();
         std::fs::remove_dir_all(&folder).unwrap();

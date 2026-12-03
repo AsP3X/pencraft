@@ -106,6 +106,8 @@ pub enum Command {
     Settings,
     /// Look for a newer version of the app now.
     CheckForUpdates,
+    /// Choose a folder, and write the files of older versions in it as Quill writes them now.
+    UpdateOldFiles,
     /// Open the recent file at this place in the list.
     OpenRecent(usize),
     /// Bring the tab at this place to the front.
@@ -157,7 +159,7 @@ const fn action(
 
 /// Every action, in the order and under the headings the search lists them.
 // Agent: icons MUST be bundled Lucide names; a test checks it.
-pub const ACTIONS: [Action; 81] = [
+pub const ACTIONS: [Action; 82] = [
     action(Command::Dashboard, "layout-grid", "Open dashboard", "File", &[], "home files projects recent"),
     action(Command::Save, "save", "Save", "File", &["⌘", "S"], "write store disk"),
     action(Command::SaveAs, "save-all", "Save as…", "File", &["⌘", "⇧", "S"], "copy duplicate file disk"),
@@ -238,6 +240,7 @@ pub const ACTIONS: [Action; 81] = [
     action(Command::Tool(Tool::Icon), "sparkle", "Icon tool", "Tools", &[], "symbol glyph"),
     action(Command::Settings, "settings", "Settings…", "Application", &["⌘", ","], "preferences options"),
     action(Command::CheckForUpdates, "refresh-cw", "Check for updates…", "Application", &[], "version release new upgrade download"),
+    action(Command::UpdateOldFiles, "files", "Update files from older versions…", "Application", &[], "old convert migrate folder rename"),
     action(Command::ToggleInterface, "panel-left", "Hide interface", "Application", &["⌘", "\\"], "ui panels show"),
 ];
 

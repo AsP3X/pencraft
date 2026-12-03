@@ -6,8 +6,8 @@
 //! a picture or a shader beside a `.pen` file reads a `.quill` file's the same way. Saving packs the document
 //! and the files it names, and nothing else of the folder.
 //!
-//! "Bundle" in this module's names means such a file. The bundles of earlier versions (`.pencraft`, a zip
-//! archive) still open and are no longer written.
+//! "Bundle" in this module's names means such a file. The bundles of earlier versions (a zip archive under
+//! another ending) still open and are no longer written.
 
 use std::collections::BTreeSet;
 use std::fs::File;
@@ -19,14 +19,13 @@ use pen_doc::Document;
 use serde_json::Value;
 
 use crate::imagery::store::{CREDITS, FOLDER};
+use crate::legacy::OLD_ENDING;
 
 pub mod quill;
 pub mod zip;
 
 /// The ending of a bundle's file name.
 pub const ENDING: &str = "quill";
-/// The ending of the bundles earlier versions wrote.
-pub const OLD: &str = "pencraft";
 /// The ending of a plain document's file name.
 pub const PLAIN: &str = "pen";
 /// The document's name in a working folder, and inside an old bundle.
@@ -53,13 +52,13 @@ fn ends(path: &Path, ending: &str) -> bool {
 /// Whether `path` names a bundle, new or old, by its ending.
 #[must_use]
 pub fn is_bundle(path: &Path) -> bool {
-    ends(path, ENDING) || ends(path, OLD)
+    ends(path, ENDING) || is_old(path)
 }
 
 /// Whether `path` names a bundle of the kind earlier versions wrote, which this one only reads.
 #[must_use]
 pub fn is_old(path: &Path) -> bool {
-    ends(path, OLD)
+    ends(path, OLD_ENDING)
 }
 
 /// Whether `path` names a file Quill opens as a design: a `.pen` document or a bundle.
@@ -106,8 +105,8 @@ pub fn ended(path: PathBuf, ending: &str) -> Result<PathBuf, String> {
     if ends(&path, PLAIN) {
         return Err("a .pen file is not saved but exported: use File \u{203a} Export .pen File\u{2026}".to_owned());
     }
-    if ends(&path, OLD) {
-        return Err("a .pencraft file is no longer written".to_owned());
+    if is_old(&path) {
+        return Err("a file of an older version is no longer written".to_owned());
     }
     if ends(&path, ENDING) {
         return Err("a .quill file is not exported but saved: use File \u{203a} Save As\u{2026}".to_owned());
@@ -189,7 +188,7 @@ impl Work {
 // Human: the tests keep out of the home folder.
 fn root() -> PathBuf {
     if cfg!(test) {
-        return std::env::temp_dir().join(format!("pencraft-open-test-{}", std::process::id()));
+        return std::env::temp_dir().join(format!("quill-open-test-{}", std::process::id()));
     }
     crate::link::own_folder().map_or_else(|| std::env::temp_dir().join("quill-open"), |folder| folder.join("open"))
 }
@@ -508,7 +507,7 @@ mod tests {
     use serde_json::json;
 
     fn folder(name: &str) -> PathBuf {
-        let folder = std::env::temp_dir().join(format!("pencraft-bundle-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-bundle-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(folder.join("images")).unwrap();
         folder
@@ -695,14 +694,14 @@ mod tests {
         let design = br#"{"version":"2.22","children":[]}"#;
         // Zipped again inside one folder by the Finder, with a manifest of a later layout.
         let wrapped = [
-            entry("design/manifest.json", br#"{"format":"pencraft-bundle","version":7}"#),
+            entry("design/manifest.json", format!(r#"{{"format":"{OLD_ENDING}-bundle","version":7}}"#).as_bytes()),
             entry("design/document.pen", design),
             entry("design/images/a.png", b"a"),
             entry("__MACOSX/design/._document.pen", b"finder"),
             entry("design/.DS_Store", b"finder"),
         ];
-        for name in ["wrapped.pencraft", "renamed.quill"] {
-            let file = from.join(name);
+        for name in [format!("wrapped.{OLD_ENDING}"), "renamed.quill".to_owned()] {
+            let file = from.join(&name);
             std::fs::write(&file, zip::write(&wrapped).unwrap()).unwrap();
             assert!(peek(&file).is_some(), "{name}");
             let opened = open(&file).unwrap();
@@ -711,7 +710,7 @@ mod tests {
             assert!(at.join("images/a.png").is_file() && !at.join("__MACOSX").exists() && !at.join(".DS_Store").exists());
             opened.work.discard();
         }
-        let file = from.join("wrapped.pencraft");
+        let file = from.join(format!("wrapped.{OLD_ENDING}"));
         for bad in ["../escape.png", "/etc/escape", "images/../../escape", r"..\escape"] {
             std::fs::write(&file, zip::write(&[entry(DOCUMENT, design), entry(bad, b"x")]).unwrap()).unwrap();
             assert!(open(&file).unwrap_err().contains("outside itself"), "{bad}");
@@ -738,7 +737,8 @@ mod tests {
 
     #[test]
     fn endings_say_what_a_file_is_and_where_it_is_saved() {
-        let (quill, old, pen) = (Path::new("/a/site.QUILL"), Path::new("/a/site.pencraft"), Path::new("/a/site.pen"));
+        let old_file = PathBuf::from(format!("/a/site.{OLD_ENDING}"));
+        let (quill, old, pen) = (Path::new("/a/site.QUILL"), old_file.as_path(), Path::new("/a/site.pen"));
         assert!(is_bundle(quill) && is_bundle(old) && !is_bundle(pen) && !is_bundle(Path::new("/a/quill")));
         assert!(is_old(old) && !is_old(quill) && !is_old(pen));
         assert!(is_design(pen) && is_design(quill) && is_design(old) && !is_design(Path::new("a.png")));
@@ -768,8 +768,9 @@ mod tests {
         let said = |typed: &str, ending: &str| ended(PathBuf::from(typed), ending).unwrap_err();
         assert_eq!(said("/a/site.pen", ENDING), "a .pen file is not saved but exported: use File \u{203a} Export .pen File\u{2026}");
         assert_eq!(said("/a/site.Pen", ENDING), said("/a/site.pen", ENDING));
-        assert_eq!(said("/a/site.pencraft", ENDING), "a .pencraft file is no longer written");
-        assert_eq!(said("/a/site.pencraft", PLAIN), "a .pencraft file is no longer written");
+        let old = format!("/a/site.{OLD_ENDING}");
+        assert_eq!(said(&old, ENDING), "a file of an older version is no longer written");
+        assert_eq!(said(&old, PLAIN), "a file of an older version is no longer written");
         assert_eq!(said("/a/site.quill", PLAIN), "a .quill file is not exported but saved: use File \u{203a} Save As\u{2026}");
         // A name that got its ending added is not written over a file that is there: nobody was asked about it.
         let there = folder("ended");

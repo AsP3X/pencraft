@@ -13,6 +13,10 @@ use std::path::{Path, PathBuf};
 
 use craft_settings::Location;
 
+pub mod files;
+
+/// The ending of the bundles older versions wrote.
+pub const OLD_ENDING: &str = "pencraft";
 /// The home folder's data folder in older versions.
 pub const OLD_FOLDER: &str = ".pencraft";
 /// The home folder's data folder now.
