@@ -10,9 +10,11 @@
 ; puts the folder on PATH so AI clients can run `quill mcp`.
 ; The AppId must never change: it is how an update finds the old install.
 ; The app had another name before. An update finds the old install by its
-; AppId, installs into the Quill folder and removes the old folder, the old
-; PATH entry, the old registry names and the old shortcuts. Those lines are
-; marked as transition code.
+; AppId, installs into the Quill folder and removes only the old install's own
+; files (its program and the uninstaller files) from the old folder, and the
+; folder itself only if it is then empty. It also removes the old PATH entry,
+; the old registry names and the old shortcuts. Those lines are marked as
+; transition code.
 
 #define AppName "Quill"
 #define AppFolder "Quill"
