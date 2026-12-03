@@ -2924,6 +2924,7 @@ dependencies = [
  "craft-pdf",
  "craft-quit",
  "craft-settings",
+ "dirs",
  "eframe",
  "egui",
  "env_logger",

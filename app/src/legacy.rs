@@ -8,12 +8,26 @@
 // Agent: READS and RENAMES folders in the home folder; call `settle_home` only from a run that opens a window,
 // and never from tests (they give `move_folder` temporary folders).
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+
+use craft_settings::Location;
 
 /// The home folder's data folder in older versions.
 pub const OLD_FOLDER: &str = ".pencraft";
 /// The home folder's data folder now.
 pub const NEW_FOLDER: &str = ".quill";
+
+/// The name of Quill's maker of generated drawings in the settings of older versions.
+pub const OLD_SVG_PROVIDER: &str = "Pencraft";
+/// The folder of the settings, inside the platform's config folder, in older versions.
+pub const OLD_SETTINGS_FOLDER: &str = "pencraft";
+/// The folder of the settings, inside the platform's config folder, now.
+pub const NEW_SETTINGS_FOLDER: &str = "quill";
+/// The variable that chooses the settings folder in older versions.
+const OLD_CONFIG_VARIABLE: &str = "PENCRAFT_CONFIG_DIR";
+/// The variable that chooses the settings folder now.
+const NEW_CONFIG_VARIABLE: &str = "QUILL_CONFIG_DIR";
 
 /// What [`move_folder`] did.
 #[expect(clippy::enum_variant_names, reason = "the names read well at the call: `Moved::Moved`")]
@@ -49,13 +63,32 @@ pub fn pick(new: PathBuf, old: PathBuf) -> PathBuf {
     if !new.exists() && old.exists() { old } else { new }
 }
 
-/// Moves the home folder's data folder to its new name, and says in the log when it stays.
-// Agent: WRITES (renames) in the real home folder: only the start of a window run calls it.
+/// Where the settings are when only the variable of older versions says so: that folder, or nowhere (memory
+/// only) when it is empty, as the settings library treats the variable of the new name. `None` leaves the
+/// choice to the library.
+#[must_use]
+pub fn settings_location(var: &dyn Fn(&str) -> Option<OsString>) -> Option<Location> {
+    if var(NEW_CONFIG_VARIABLE).is_some() {
+        return None;
+    }
+    let old = var(OLD_CONFIG_VARIABLE)?;
+    Some(if old.is_empty() { Location::Memory } else { Location::Dir(PathBuf::from(old)) })
+}
+
+/// Moves the data folder in the home folder and the settings folder in the config folder to their new names,
+/// and says in the log when one stays.
+// Agent: WRITES (renames) in the real home and config folders: only the start of a window run calls it.
 pub fn settle_home() {
-    let Some(home) = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from) else {
-        return;
-    };
-    if let Moved::Kept(reason) = move_folder(&home.join(OLD_FOLDER), &home.join(NEW_FOLDER)) {
+    if let Some(home) = crate::imagery::store::home() {
+        settle(&home.join(OLD_FOLDER), &home.join(NEW_FOLDER));
+    }
+    if let Some(config) = dirs::config_dir() {
+        settle(&config.join(OLD_SETTINGS_FOLDER), &config.join(NEW_SETTINGS_FOLDER));
+    }
+}
+
+fn settle(old: &Path, new: &Path) {
+    if let Moved::Kept(reason) = move_folder(old, new) {
         log::warn!("the folder of older versions stays: {reason}");
     }
 }
@@ -131,5 +164,20 @@ mod tests {
         let (old, new) = (home.join(OLD_FOLDER), home.join(NEW_FOLDER));
         assert_eq!(pick(new.clone(), old), new);
         std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    fn variables(set: &[(&'static str, &'static str)]) -> impl Fn(&str) -> Option<OsString> {
+        let set = set.to_vec();
+        move |name| set.iter().find(|(key, _)| *key == name).map(|(_, value)| OsString::from(*value))
+    }
+
+    #[test]
+    fn old_config_variable_is_still_followed() {
+        let old = (OLD_CONFIG_VARIABLE, "/x");
+        assert_eq!(settings_location(&variables(&[old])), Some(Location::Dir(PathBuf::from("/x"))));
+        assert_eq!(settings_location(&variables(&[old, (NEW_CONFIG_VARIABLE, "/y")])), None);
+        assert_eq!(settings_location(&variables(&[(OLD_CONFIG_VARIABLE, "")])), Some(Location::Memory));
+        assert_eq!(settings_location(&variables(&[(NEW_CONFIG_VARIABLE, "")])), None);
+        assert_eq!(settings_location(&variables(&[])), None);
     }
 }

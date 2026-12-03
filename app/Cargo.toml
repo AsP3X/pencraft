@@ -117,6 +117,7 @@ publish.workspace = true
 pen-doc.workspace = true
 craft-atomic.workspace = true
 craft-settings.workspace = true
+dirs = "7"
 craft-dialogs.workspace = true
 craft-quit.workspace = true
 craft-menu.workspace = true

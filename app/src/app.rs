@@ -22,7 +22,7 @@ use crate::theme::{
     PROPERTIES_WIDTH, RAIL_WIDTH, TAB_BAR_HEIGHT, TAB_HEIGHT, TAB_ICON, TAB_PADDING, TAB_WORK_DOT, TITLE_BUTTON, TITLE_DIVIDER, TITLE_GAP,
     TITLE_PADDING, TITLE_SIZE, TITLE_TEXT, TRAFFIC_LIGHT_LEFT, TRAFFIC_LIGHT_SPACE, ZOOM_ISLAND,
 };
-use crate::{bundle, fonts, samples, screenshot};
+use crate::{bundle, fonts, legacy, samples, screenshot};
 
 mod home;
 mod pictures;
@@ -382,7 +382,12 @@ fn resize_edges(ctx: &egui::Context) {
 /// Opens the settings: the user's, or for a picture and a private run ones that are kept in memory only.
 /// Opens the settings; with them a sentence for the user when some couldn't be read or won't be saved.
 fn open_settings(launch: &Launch) -> (SettingsStore<Prefs>, Option<String>) {
-    let location = if launch.screenshot.is_some() || launch.private { Location::Memory } else { Location::Auto };
+    let location = if launch.screenshot.is_some() || launch.private {
+        Location::Memory
+    } else {
+        // Human: a person who chose the settings folder with the variable of older versions keeps that choice.
+        legacy::settings_location(&|name| std::env::var_os(name)).unwrap_or(Location::Auto)
+    };
     let (prefs, report) = SettingsStore::<Prefs>::open(location);
     if !report.has_problems() {
         return (prefs, None);

@@ -3,6 +3,8 @@
 use craft_settings::{DocumentMut, MigrateError, Settings};
 use serde::{Deserialize, Serialize};
 
+use crate::legacy;
+
 /// How many recent files the home screen lists.
 pub const RECENT_LIMIT: usize = 12;
 
@@ -119,7 +121,7 @@ pub struct Generation {
 
 impl Default for Generation {
     fn default() -> Self {
-        Generation { html_metadata: false, svg_provider: "Pencraft".to_owned() }
+        Generation { html_metadata: false, svg_provider: "Quill".to_owned() }
     }
 }
 
@@ -345,11 +347,43 @@ impl Files {
 }
 
 impl Settings for Prefs {
-    const APP_ID: &'static str = "pencraft";
-    const SCHEMA_VERSION: u32 = 1;
+    const APP_ID: &'static str = "quill";
+    const SCHEMA_VERSION: u32 = 2;
 
-    fn migrate(_from: u32, _doc: &mut DocumentMut) -> Result<(), MigrateError> {
-        // Human: version 1 is the first; there is nothing older to convert.
+    fn migrate(from: u32, doc: &mut DocumentMut) -> Result<(), MigrateError> {
+        // Human: version 2 is the first under the new name; settings from before it still name the old maker of
+        // generated drawings, which is the app itself, so they follow the app's name.
+        if from < 2
+            && let Some(provider) = doc.get_mut("generation").and_then(|generation| generation.get_mut("svg_provider"))
+            && provider.as_str() == Some(legacy::OLD_SVG_PROVIDER)
+        {
+            *provider = "Quill".into();
+        }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn migrated(text: &str) -> DocumentMut {
+        let mut doc: DocumentMut = text.parse().unwrap();
+        Prefs::migrate(1, &mut doc).unwrap();
+        doc
+    }
+
+    #[test]
+    fn version_1_svg_provider_pencraft_becomes_quill() {
+        let doc = migrated(&format!("[generation]\nsvg_provider = \"{}\"\n", legacy::OLD_SVG_PROVIDER));
+        assert_eq!(doc["generation"]["svg_provider"].as_str(), Some("Quill"));
+    }
+
+    #[test]
+    fn version_1_other_svg_provider_is_left_alone() {
+        let doc = migrated("[generation]\nsvg_provider = \"Mine\"\nhtml_metadata = true\n");
+        assert_eq!(doc["generation"]["svg_provider"].as_str(), Some("Mine"));
+        assert_eq!(doc["generation"]["html_metadata"].as_bool(), Some(true));
+        assert!(migrated("").get("generation").is_none());
     }
 }

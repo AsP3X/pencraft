@@ -107,12 +107,12 @@ fn main() -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    // A check, or an app an AI client started, must never take focus from what the person is doing.
     // Human: older versions kept their things in another folder; a run that opens a window moves it first, so
     // the check for a running Quill and everything after it find the folder where it is now.
     if launch.screenshot.is_none() && !launch.private {
         legacy::settle_home();
     }
+    // A check, or an app an AI client started, must never take focus from what the person is doing.
     // Human: an AI client asks for the app in the background; when a Quill is already running there is
     // nothing to start, and no second window opens.
     if launch.background && launch.ask.is_none() && link::serving() {
