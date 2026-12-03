@@ -160,7 +160,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    const DESIGN: &str = r##"{"version":"2.22","quill":{"format":1,"features":["mask"]},"children":[
+    const DESIGN: &str = r##"{"version":"2.22","<stamp key>":{"format":1,"features":["mask"]},"children":[
         {"type":"frame","id":"a","x":0,"y":-12,"width":267.8010819142764,"height":40,"clip":true,"children":[
             {"type":"path","id":"b","rotation":-45,"stroke":"#ff8302ff","geometry":"M7 0l0 14",
              "futureProperty":{"kept":true,"ratio":1.0,"whole":1,"list":[1,-2,3.5,"x",null,false,[]],
@@ -1115,7 +1115,7 @@ pub mod zip;
 /// The ending of a bundle's file name.
 pub const ENDING: &str = "quill";
 /// The ending of the bundles earlier versions wrote.
-pub const OLD: &str = "quill";
+pub const OLD: &str = "<old ending>";
 /// The ending of a plain document's file name.
 pub const PLAIN: &str = "pen";
 /// The document's name in a working folder, and inside an old bundle.
@@ -1469,7 +1469,7 @@ mod tests {
         let design = br#"{"version":"2.22","children":[]}"#;
         // Zipped again inside one folder by the Finder, with a manifest of a later layout.
         let wrapped = [
-            entry("design/manifest.json", br#"{"format":"quill-bundle","version":7}"#),
+            entry("design/manifest.json", br#"{"format":"<bundle format>","version":7}"#),
             entry("design/document.pen", design),
             entry("design/images/a.png", b"a"),
             entry("__MACOSX/design/._document.pen", b"finder"),
@@ -1613,7 +1613,7 @@ Expected: every test of `bundle`, `bundle::quill` and `bundle::zip` passes. The 
 
 - [ ] **Step 3: Update the bundle test in `src/app/pictures.rs`**
 
-In `a_document_goes_into_a_bundle_and_out_again_with_its_files`, replace the lines from `let bundle = folder.join("site.bundle");` through the `assert!(written.contains("\"quill\": {…` line with:
+In `a_document_goes_into_a_bundle_and_out_again_with_its_files`, replace the lines from `let bundle = folder.join("site.bundle");` through the `assert!(written.contains("\"<stamp key>\": {…` line with:
 
 ```rust
         let bundle = folder.join("site.quill");
@@ -1627,7 +1627,7 @@ In `a_document_goes_into_a_bundle_and_out_again_with_its_files`, replace the lin
         assert_eq!(names, ["", "fx/glow.glsl", "images/a.png", "images/far.png", "images/credits.json"]);
         let written = pen_doc::write(&pen_doc::binary::read(&files[0].bytes).unwrap()).unwrap();
         assert!(written.contains("\"./images/far.png\"") && !written.contains(&far), "{written}");
-        assert!(written.contains("\"quill\": {\n    \"format\": 1,\n    \"features\": [\n      \"mask\"\n    ]"), "{written}");
+        assert!(written.contains("\"<stamp key>\": {\n    \"format\": 1,\n    \"features\": [\n      \"mask\"\n    ]"), "{written}");
 ```
 
 In `a_file_a_newer_quill_wrote_opens_with_a_sentence`, change `missing.bundle` to `missing.quill`.
@@ -1638,7 +1638,7 @@ Add to the `tests` module of `src/app/pictures.rs`, after `a_file_a_newer_quill_
 
 ```rust
     #[test]
-    fn a_quill_file_is_not_written_and_a_packed_file_named_pen_is_not_read_as_text() {
+    fn an_older_bundle_is_not_written_and_a_packed_file_named_pen_is_not_read_as_text() {
         let folder = empty("old-bundle");
         let mut editor = Editor::new(pen_doc::Document::default(), None, 7);
         editor.move_to(folder.join("old.bundle")).unwrap();
@@ -1664,7 +1664,7 @@ Add to the `tests` module of `src/app/pictures.rs`, after `a_file_a_newer_quill_
 
 - [ ] **Step 6: Run the tests**
 
-Run: `cargo test pictures::tests::a_document_goes` then `cargo test pictures::tests::a_quill`
+Run: `cargo test pictures::tests::a_document_goes` then `cargo test pictures::tests::an_older_bundle`
 Expected: both pass. (If the build fails in `app.rs` or `tools.rs`, those are Tasks 6 and 8; the code there still compiles against this task's `Editor`, so a failure here is in this task's edits.)
 
 ---
@@ -1762,7 +1762,7 @@ In `handle_dialog_answers`, replace the `(Then::SaveAs { tab, close }, Answer::P
                 (Then::SaveAs { tab, close }, Answer::Paths(paths)) => {
                     let Some(path) = paths.into_iter().next().map(bundle::ended) else { continue };
                     if bundle::is_old(&path) {
-                        self.say("A older bundle is no longer written. Give the name the ending .quill.".to_owned());
+                        self.say("An older bundle is no longer written. Give the name the ending .quill.".to_owned());
                         continue;
                     }
                     if let Some(editor) = self.tabs.get_mut(tab) {
@@ -1818,7 +1818,7 @@ Expected: `the_menus_keep_their_items_and_order` and the palette's `matching("sa
 `src/palette.rs:161`:
 
 ```rust
-    action(Command::SaveAsOther, "package", "Save as .quill or .pen file…", "File", &[], "quill bundle quill package pictures one file convert send"),
+    action(Command::SaveAsOther, "package", "Save as .quill or .pen file…", "File", &[], "quill bundle package pictures one file convert send"),
 ```
 
 - [ ] **Step 4: Run them to see them pass**
@@ -1843,7 +1843,7 @@ In the `"save_document"` arm of `src/app/tools.rs`, replace from `let mut was = 
                 let mut renamed = false;
                 if let Some(path) = path {
                     if crate::bundle::is_old(&path) {
-                        return Err("A older bundle is no longer written: give `path` the ending .quill.".to_owned());
+                        return Err("An older bundle is no longer written: give `path` the ending .quill.".to_owned());
                     }
                     // Human: `.quill` saves the document with its pictures and files in one file, `.pen` the
                     // document alone; any other ending, or none, becomes `.quill`.
@@ -1906,7 +1906,7 @@ Name: "associate"; Description: "Open .quill, .pen and older bundles with {#AppN
 and add this line after the older bundle's `OpenWithProgids` line:
 
 ```
-Root: HKA; Subkey: "Software\Classes\.quill\OpenWithProgids"; ValueType: string; ValueName: "Quill.Design"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\.quill\OpenWithProgids"; ValueType: string; ValueName: "<design ProgID>"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
 ```
 
 - [ ] **Step 2: `MECHANICS.md`**
@@ -1917,7 +1917,7 @@ Replace rows 19 to 22 (Bundle, Opening a bundle, Saving into a bundle, Which for
 | Design file (`.quill`) | one binary file holding a document and the files it names. Numbers little-endian. Header, 32 bytes: magic `89 51 55 49 4C 4C 0D 0A`, layout number `1` (4), number of index entries (4), index length (8), CRC-32 of the index (4), zero (4). Index entry: kind (1: `1` document, `2` kept for the chat, `3` named file), packing (1: `0` stored, `1` deflate), name length (2), block start from the file's start (8), block length stored (8) and unpacked (8), CRC-32 of the block as stored (4), name (UTF-8, the path the document names the file by; empty for the document). Then the blocks: the document, the named files in name order, `images/credits.json` cut down to the pictures that go in. Named files: the `url` of every picture and shader, the pictures a shader is given (`uniforms`), and `imports`, where they are paths inside the document's folder. Files ending `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif` are stored; everything else is deflated, or stored when that isn't smaller. Entries with the same stored bytes share one block. Files in the folder the document doesn't name stay out; a named file that isn't there is left out and the save says so. The same document and files give the same bytes | Quill's own format |
 | Document block | the document's JSON tree in binary: encoding number `1`, the key table (count, then each key as length and UTF-8 bytes, in the order keys first appear), one value. Counts, lengths and whole numbers are LEB128 varints. Value tags: `0` null, `1` false, `2` true, `3` whole number zero or above (varint), `4` whole number below zero (varint of `-(n + 1)`), `5` float (8 bytes IEEE 754), `6` string (length, bytes), `7` list (count, values), `8` map (count, pairs of key number and value). Key order, unknown keys and whether a number is whole or a float are kept, so `.pen` → `.quill` → `.pen` gives the same bytes. Nesting at most 128 deep | Quill's own format |
 | Opening a `.quill` file | unpacked into a working folder of its own under `~/.quill/open` (2 GB unpacked at most), where the document's relative paths start. Every place and length is checked against the file's length first. A damaged index or document, a block outside the file, or a name that leads outside the working folder refuses the whole file. A named file whose block doesn't match its CRC-32 is left out and the rest opens, with a sentence naming it. A higher layout number, or an entry kind this version doesn't know (skipped), opens with the sentence about a newer Quill. The folder is removed when the tab closes; folders no running Quill holds (a lock on `.held` inside) are removed at the next start, a minute after they were made at the earliest. The home screen's small pictures read the header, the index and the document block only | Quill's own rule |
-| Old bundles | still open: a zip archive (deflate or stored, no zip64, no encryption) with `manifest.json` (`{format: "quill-bundle", version: 1}`), `document.pen` and the named files. One zipped again inside one folder, and the Finder's `__MACOSX` and `.DS_Store`, are read through. No longer written: Save writes the same name ending `.quill` beside it, the tab goes to that file, the older bundle stays as it is; when a file of that name is there already, Save As is asked. `save_document` refuses a path ending older bundles | Quill's own rule |
+| Old bundles | still open: a zip archive (deflate or stored, no zip64, no encryption) with `manifest.json` (`{format: "<bundle format>", version: 1}`), `document.pen` and the named files. One zipped again inside one folder, and the Finder's `__MACOSX` and `.DS_Store`, are read through. No longer written: Save writes the same name ending `.quill` beside it, the tab goes to that file, the older bundle stays as it is; when a file of that name is there already, Save As is asked. `save_document` refuses a path ending older bundles | Quill's own rule |
 | Saving into a `.quill` file | every picture file the document shows is copied into `images/` in the working folder and named from there, also one named by a full path or from outside the folder (`../`); shader files and imported documents named inside the folder come along. Going from a `.quill` file to a `.pen` file, the named files are copied beside it, never over a file there | Quill's own rule |
 | Which format | the file name's ending picks what Save writes: `.quill` one file with the document's files in it, `.pen` the document alone. What a file ending `.quill` or an older bundle is, is read from its first bytes (the magic, or `PK` for an old bundle), so an old bundle renamed to `.quill` opens; a file ending `.pen` that starts with either is refused with a sentence to give it the ending `.quill`. Save As offers the ending the document has, `.quill` for a new one; a name typed without an ending gets `.quill`. File › Save As .quill File… / Save As .pen File… offers the other | Quill's own rule |
 ```
@@ -1990,7 +1990,7 @@ Replace the entry named `bundle: layout version in the manifest` with these thre
 Run (from the repo root, one level above `app/`):
 
 ```bash
-grep -rn "Save As Bundle\|as bundle\|quill-bundle\|\.quill\b" --include=*.rs --include=*.md --include=*.iss --include=*.json --include=*.wxs --include=*.plist . | grep -v "~/.quill\|\.quill\")\|/\.quill/\|docs/superpowers\|CHANGELOG.md\|target/"
+grep -rn "Save As Bundle\|as bundle\|<bundle format>\|<old ending>\b" --include=*.rs --include=*.md --include=*.iss --include=*.json --include=*.wxs --include=*.plist . | grep -v "<old data folder>\|docs/superpowers\|CHANGELOG.md\|target/"
 ```
 
 Expected: only lines that are about reading old bundles (`bundle.rs`, `zip.rs`, their tests, the `MECHANICS.md` row, the installer's line for older bundles, `app.rs` and `tools.rs` where they refuse or redirect one). Anything else that tells a person or an AI model to make an older bundle gets the new words.

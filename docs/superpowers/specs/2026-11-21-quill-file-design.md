@@ -11,10 +11,10 @@ binary format of our own, with no new dependency.
 `.pen` is supported for opening and as an export: a `.pen` file opens, and File › Export .pen File… writes
 one. It is no longer a format a document is saved as: every document that is saved lives in a `.quill` file.
 
-The app will be renamed from Quill to Quill. The save format takes the new name first, in this repo, under
+The app will be renamed. The save format takes the new name first, in this repo, under
 the app's present name. The app itself moves later, to a new repo; the old one stays until most users have
 updated, and says where the app went once it is retired. That move is not part of this spec, which uses
-today's names (`~/.quill`, `quill.iss`, the `quill` stamp key) where it points at what exists.
+today's names (the data folder, the installer script, the stamp key) where it points at what exists.
 
 `.quill` is also the ending of the backup files of Quill, a handwriting notes app for Android. Such a file
 does not start with our magic bytes, so it is refused with a sentence saying it is not a design.
