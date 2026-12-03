@@ -35,7 +35,7 @@ const SETTLED_AFTER: Duration = Duration::from_secs(10);
 // Human: the tests keep out of the home folder.
 fn root() -> PathBuf {
     if cfg!(test) {
-        return std::env::temp_dir().join(format!("pencraft-recovery-test-{}", std::process::id()));
+        return std::env::temp_dir().join(format!("quill-recovery-test-{}", std::process::id()));
     }
     crate::link::own_folder().map_or_else(|| std::env::temp_dir().join("quill-recovery"), |folder| folder.join("recovery"))
 }

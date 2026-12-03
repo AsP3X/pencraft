@@ -22,7 +22,7 @@ use serde::Deserialize;
 pub use install::Prepared;
 use install::{Place, Progress};
 
-mod install;
+pub(crate) mod install;
 
 use crate::icons;
 use crate::theme::{

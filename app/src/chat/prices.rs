@@ -316,7 +316,7 @@ mod tests {
 
     #[test]
     fn a_list_is_fetched_again_once_it_is_a_day_old() {
-        let folder = std::env::temp_dir().join(format!("pencraft-prices-test-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-prices-test-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let file = folder.join("prices.json");
         drop(std::fs::remove_file(&file));

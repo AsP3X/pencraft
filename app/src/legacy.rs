@@ -1,17 +1,22 @@
 //! Transition (old name): remove in the cleanup release.
 //!
 //! What Quill still knows of its old name: the folder of older versions, and moving it to where Quill keeps its
-//! things now.
+//! things now; on a Mac also the bundle and the app ID of older versions.
 // Human: users of older versions have their chats, pictures and recovery files in the old folder. The first
 // start of a window moves the whole folder with one rename; nothing is merged, so two Quills starting at the
 // same moment can't lose anything: the one that finds the new folder already there uses it.
-// Agent: READS and RENAMES folders in the home folder; call `settle_home` only from a run that opens a window,
-// and never from tests (they give `move_folder` temporary folders).
+// On a Mac the bundle takes the new name too, at the first start of a window from it, and starts again under
+// that name.
+// Agent: READS and RENAMES folders in the home folder; call `settle_home` and `settle_bundle` only from a run
+// that opens a window, and never from tests (they give `move_folder` temporary folders).
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use craft_settings::Location;
+
+use crate::update::install;
 
 pub mod files;
 
@@ -21,6 +26,10 @@ pub const OLD_ENDING: &str = "pencraft";
 pub const OLD_FOLDER: &str = ".pencraft";
 /// The home folder's data folder now.
 pub const NEW_FOLDER: &str = ".quill";
+/// The Mac app of older versions.
+pub const OLD_BUNDLE: &str = "Pencraft.app";
+/// The app ID of older versions, which names the window state and preferences macOS kept for them.
+const OLD_APP_ID: &str = "dev.pencraft.desktop";
 
 /// The name of Quill's maker of generated drawings in the settings of older versions.
 pub const OLD_SVG_PROVIDER: &str = "Pencraft";
@@ -114,11 +123,15 @@ pub fn get_moving(
 }
 
 /// Moves the data folder in the home folder and the settings folder in the config folder to their new names,
-/// and says in the log when one stays.
-// Agent: WRITES (renames) in the real home and config folders: only the start of a window run calls it.
+/// and says in the log when one stays. On a Mac it also removes what macOS kept under the old app ID.
+// Agent: WRITES (renames, and removes the old app ID's files) in the real home and config folders: only the
+// start of a window run calls it.
 pub fn settle_home() {
     if let Some(home) = crate::imagery::store::home() {
         settle(&home.join(OLD_FOLDER), &home.join(NEW_FOLDER));
+        if cfg!(target_os = "macos") {
+            forget_old_app_id(&home);
+        }
     }
     if let Some(config) = dirs::config_dir() {
         settle(&config.join(OLD_SETTINGS_FOLDER), &config.join(NEW_SETTINGS_FOLDER));
@@ -128,6 +141,77 @@ pub fn settle_home() {
 fn settle(old: &Path, new: &Path) {
     if let Moved::Kept(reason) = move_folder(old, new) {
         log::warn!("the folder of older versions stays: {reason}");
+    }
+}
+
+/// Removes the window state and the preferences macOS kept for the old app ID in `home`, when they are there.
+// Human: Quill keeps the window's size and place in its own settings, so nothing the user chose is lost; what
+// macOS kept would only lie there unused.
+// Agent: REMOVES `Library/Saved Application State/<old ID>.savedState` and `Library/Preferences/<old ID>.plist`.
+fn forget_old_app_id(home: &Path) {
+    let library = home.join("Library");
+    let state = library.join("Saved Application State").join(format!("{OLD_APP_ID}.savedState"));
+    if state.exists()
+        && let Err(error) = std::fs::remove_dir_all(&state)
+    {
+        log::warn!("the window state of older versions stays: {error}");
+    }
+    let preferences = library.join("Preferences").join(format!("{OLD_APP_ID}.plist"));
+    if preferences.exists()
+        && let Err(error) = std::fs::remove_file(&preferences)
+    {
+        log::warn!("the preferences of older versions stay: {error}");
+    }
+}
+
+/// The bundle to rename and its new name, when the program `exe` runs from an older version's bundle and nothing
+/// is under the new name beside it yet (`exists` says).
+#[must_use]
+pub fn bundle_rename(exe: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<(PathBuf, PathBuf)> {
+    let bundle = install::bundle_of(exe)?;
+    if bundle.file_name()? != OLD_BUNDLE {
+        return None;
+    }
+    let renamed = bundle.with_file_name(install::BUNDLE);
+    (!exists(&renamed)).then_some((bundle, renamed))
+}
+
+/// On a Mac, gives an older version's bundle the new name and starts the app again from it with `args`; `true`
+/// when it did, and this run should end. Anywhere else, and when the bundle can't take the new name (the name is
+/// taken, or the folder can't be written to), it does nothing.
+// Human: nothing renamed is nothing started, so there is no loop of starts: the app started under the new name
+// isn't in an older version's bundle any more.
+// Agent: RENAMES the running bundle in its real folder, RUNS chflags and SPAWNS `open`; only the start of a
+// window run calls it.
+#[must_use]
+pub fn settle_bundle(args: &[OsString]) -> bool {
+    if !cfg!(target_os = "macos") {
+        return false;
+    }
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let Some((old, new)) = bundle_rename(&exe, &|path| path.symlink_metadata().is_ok()) else {
+        return false;
+    };
+    if !old.parent().is_some_and(install::writable) {
+        log::warn!("the bundle of an older version keeps its name: its folder can't be written to");
+        return false;
+    }
+    if let Err(error) = std::fs::rename(&old, &new) {
+        log::warn!("the bundle of an older version keeps its name: {error}");
+        return false;
+    }
+    // Human: the renamed bundle is shown in the Finder, also when it was hidden before.
+    if let Err(error) = Command::new("/usr/bin/chflags").arg("nohidden").arg(&new).status() {
+        log::warn!("the renamed bundle may stay hidden in the Finder: {error}");
+    }
+    match Command::new("/usr/bin/open").arg("-n").arg(&new).arg("--args").args(args).spawn() {
+        Ok(_) => true,
+        Err(error) => {
+            log::warn!("the renamed app couldn't be started; this one goes on: {error}");
+            false
+        }
     }
 }
 
@@ -267,6 +351,45 @@ mod tests {
         let home = folder("pick-none");
         let (old, new) = (home.join(OLD_FOLDER), home.join(NEW_FOLDER));
         assert_eq!(pick(new.clone(), old), new);
+        std::fs::remove_dir_all(&home).unwrap();
+    }
+
+    #[test]
+    fn bundle_rename_from_pencraft_app() {
+        let applications = Path::new("/Applications");
+        let exe = applications.join(OLD_BUNDLE).join("Contents/MacOS/quill");
+        assert_eq!(bundle_rename(&exe, &|_| false), Some((applications.join(OLD_BUNDLE), applications.join("Quill.app"))));
+        // Human: the program inside still has its old name until the new one's first update.
+        let older = applications.join(OLD_BUNDLE).join("Contents/MacOS/pencraft");
+        assert_eq!(bundle_rename(&older, &|_| false), Some((applications.join(OLD_BUNDLE), applications.join("Quill.app"))));
+    }
+
+    #[test]
+    fn bundle_rename_skipped_when_target_exists_or_not_pencraft() {
+        let applications = Path::new("/Applications");
+        let exe = applications.join(OLD_BUNDLE).join("Contents/MacOS/quill");
+        assert_eq!(bundle_rename(&exe, &|path| path == applications.join("Quill.app")), None);
+        assert_eq!(bundle_rename(&applications.join("Quill.app/Contents/MacOS/quill"), &|_| false), None);
+        assert_eq!(bundle_rename(Path::new("/Users/me/quill/app/target/release/quill"), &|_| false), None);
+        assert_eq!(bundle_rename(&applications.join("Other.app/Contents/MacOS/quill"), &|_| false), None);
+    }
+
+    #[test]
+    fn the_old_app_ids_window_state_and_preferences_are_removed() {
+        let home = folder("app-id");
+        let state = home.join("Library/Saved Application State").join(format!("{OLD_APP_ID}.savedState"));
+        let preferences = home.join("Library/Preferences").join(format!("{OLD_APP_ID}.plist"));
+        let kept = home.join("Library/Preferences/dev.quill.desktop.plist");
+        std::fs::create_dir_all(&state).unwrap();
+        std::fs::create_dir_all(home.join("Library/Preferences")).unwrap();
+        std::fs::write(state.join("windows.plist"), "x").unwrap();
+        std::fs::write(&preferences, "x").unwrap();
+        std::fs::write(&kept, "x").unwrap();
+        forget_old_app_id(&home);
+        assert!(!state.exists() && !preferences.exists());
+        assert!(kept.exists());
+        // Human: with nothing left to remove, nothing happens.
+        forget_old_app_id(&home);
         std::fs::remove_dir_all(&home).unwrap();
     }
 

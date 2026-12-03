@@ -53,7 +53,7 @@ pub struct About<'a> {
 // Human: the tests keep out of the home folder.
 fn root() -> PathBuf {
     if cfg!(test) {
-        return std::env::temp_dir().join(format!("pencraft-chats-test-{}", std::process::id()));
+        return std::env::temp_dir().join(format!("quill-chats-test-{}", std::process::id()));
     }
     crate::link::own_folder().map_or_else(|| std::env::temp_dir().join("quill-chats"), |folder| folder.join("chats"))
 }

@@ -1,4 +1,4 @@
-//! Puts Quill's icon and name into `pencraft.exe` when it is built on Windows; does nothing elsewhere.
+//! Puts Quill's icon and name into `quill.exe` when it is built on Windows; does nothing elsewhere.
 
 // Human: the icon inside the program is what the Explorer, the Start menu, shortcuts and `.pen` files show, and
 // the name is what the Task Manager calls it. `design/icon/build.sh` draws the icon file.
@@ -7,7 +7,7 @@
 use std::io::Write as _;
 
 /// The icon file, from this package's folder.
-const ICON: &str = "../installer/pencraft.ico";
+const ICON: &str = "../installer/quill.ico";
 
 fn main() -> std::io::Result<()> {
     // Not `println!`: the workspace's lints keep that out of the code.

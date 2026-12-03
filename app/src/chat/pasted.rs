@@ -24,10 +24,9 @@ static PASTED: AtomicU32 = AtomicU32::new(0);
 // Human: the tests keep out of the home folder.
 fn folder() -> PathBuf {
     if cfg!(test) {
-        return std::env::temp_dir().join(format!("pencraft-pasted-test-{}", std::process::id()));
+        return std::env::temp_dir().join(format!("quill-pasted-test-{}", std::process::id()));
     }
-    let chats =
-        crate::link::own_folder().map_or_else(|| std::env::temp_dir().join("quill-chats"), |folder| folder.join("chats"));
+    let chats = crate::link::own_folder().map_or_else(|| std::env::temp_dir().join("quill-chats"), |folder| folder.join("chats"));
     chats.join("pictures")
 }
 

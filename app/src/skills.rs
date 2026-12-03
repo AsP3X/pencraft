@@ -538,7 +538,7 @@ mod tests {
         assert!(read(&json!({ "name": "liquid-glass", "file": "x.md" })).unwrap_err().contains("\"references/components.md\""));
         assert!(read(&json!({})).unwrap_err().contains("needs the skill's `name`"));
 
-        let root = std::env::temp_dir().join(format!("pencraft-skills-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("quill-skills-test-{}", std::process::id()));
         let written = install(&root).unwrap();
         assert_eq!(
             written,

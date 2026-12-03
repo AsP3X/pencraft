@@ -1,13 +1,13 @@
 # Human: Quill, a canvas design editor for `.pen` files written in Rust, as a Craft app. The root package is the
 # desktop app (egui window); `crates/pen-doc` is the window-free document library it builds on.
-# Agent: workspace root AND the binary package `pencraft`; members inherit [workspace.package], [workspace.dependencies]
+# Agent: workspace root AND the binary package `quill`; members inherit [workspace.package], [workspace.dependencies]
 # and [workspace.lints] (docs/agent-rules/rust-quality.md in the user's other projects).
 [workspace]
 resolver = "3"
 members = ["crates/pen-doc"]
 
 [workspace.package]
-version = "0.4.2"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.99"
 license-file = "../LICENSE"
@@ -78,7 +78,7 @@ wgpu = { version = "=30.0.2", default-features = false, features = ["glsl"] }
 # speakers. Only playing and only MP3 are switched on: no recording, no other formats.
 rodio = { version = "=0.23.0", default-features = false, features = ["playback", "mp3"] }
 env_logger = { version = "=0.11.11", default-features = false, features = ["auto-color"] }
-# Human: Puts the icon and the program's name into pencraft.exe when it is built on Windows (build.rs).
+# Human: Puts the icon and the program's name into quill.exe when it is built on Windows (build.rs).
 winresource = { version = "=0.1.34", default-features = false }
 
 # Human: The code-quality gate from the user's Rust projects (rust-quality.md). `cargo clippy --all-targets -- -D
@@ -105,7 +105,7 @@ print_stdout = "warn"
 print_stderr = "warn"
 
 [package]
-name = "pencraft"
+name = "quill"
 description = "Canvas design editor for .pen files"
 version.workspace = true
 edition.workspace = true

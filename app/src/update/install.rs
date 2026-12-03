@@ -32,8 +32,8 @@ pub(super) const KEYS: &[&str] = &[
 
 /// The file the setup wizard leaves beside the program it installed.
 const UNINSTALLER: &str = "unins000.exe";
-/// The name of the app inside the disk image.
-const BUNDLE: &str = "Pencraft.app";
+/// The name of the app inside the disk image, and of the bundle on a Mac.
+pub(crate) const BUNDLE: &str = "Quill.app";
 /// What `codesign` asks of the app in an update: signed through Apple, by Quill's own Developer ID team
 /// (`2G3936C5F4`, the team of "Developer ID Application: Niklas Vorberg"). The `=` makes it the requirement
 /// itself rather than the name of a file that holds one.
@@ -47,14 +47,15 @@ const MOST: u64 = 1024 * 1024 * 1024;
 /// the `/WAITPID=<process>` that follows these: the wizard waits for this Quill to be gone, because a
 /// silent one that finds it still running gives up.
 const SETUP_ARGS: [&str; 4] = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RELAUNCH"];
-/// Waits until the app (`$1`) has quit, puts the new bundle (`$3`) in the place of the old one (`$2`), and
-/// opens it. When the new one can't be moved in, the old one is put back and opened.
+/// Waits until the app (`$1`) has quit, takes the old bundle (`$2`) away, puts the new one (`$3`) where it goes
+/// (`$4`: the old one's place, or beside it under the new name), and opens it. When the new one can't be moved
+/// in, the old one is put back and opened.
 const SWAP: &str = r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
 rm -rf "$2.old"
 if mv "$2" "$2.old"; then
-  if mv "$3" "$2"; then rm -rf "$2.old"; else mv "$2.old" "$2"; fi
+  if mv "$3" "$4"; then rm -rf "$2.old"; else mv "$2.old" "$2"; fi
 fi
-/usr/bin/open "$2""#;
+if [ -d "$4" ]; then /usr/bin/open "$4"; else /usr/bin/open "$2"; fi"#;
 
 /// Whether a release must come with signed checksums: it must as soon as the app knows a key.
 #[must_use]
@@ -95,7 +96,7 @@ fn signed(sums: &[u8], signature: &str, keys: &[&str], version: &str) -> Result<
 pub enum Place {
     /// It was installed by the setup wizard on Windows, which can install over it.
     Setup,
-    /// It is this `Pencraft.app` on a Mac, in a folder that can be written to.
+    /// It is this bundle on a Mac, in a folder that can be written to.
     Bundle(PathBuf),
 }
 
@@ -115,7 +116,7 @@ pub fn place() -> Option<Place> {
 }
 
 /// The bundle a Mac program runs from: `<somewhere>/X.app` for `<somewhere>/X.app/Contents/MacOS/x`.
-fn bundle_of(program: &Path) -> Option<PathBuf> {
+pub(crate) fn bundle_of(program: &Path) -> Option<PathBuf> {
     let inner = program.parent()?;
     let contents = inner.parent()?;
     let bundle = contents.parent()?;
@@ -124,7 +125,8 @@ fn bundle_of(program: &Path) -> Option<PathBuf> {
 }
 
 /// Whether something can be put into a folder, found out by doing it.
-fn writable(folder: &Path) -> bool {
+// Agent: MAKES and removes an empty folder in `folder`.
+pub(crate) fn writable(folder: &Path) -> bool {
     let probe = folder.join(format!(".quill-update-{}", std::process::id()));
     let made = std::fs::create_dir(&probe).is_ok();
     if made {
@@ -193,6 +195,8 @@ pub enum Prepared {
         staged: PathBuf,
         /// The running bundle.
         bundle: PathBuf,
+        /// Where the new bundle goes: the running one's place, or beside it under [`BUNDLE`].
+        target: PathBuf,
     },
 }
 
@@ -206,9 +210,9 @@ impl Prepared {
                 command.args(SETUP_ARGS).arg(format!("/WAITPID={app}"));
                 command
             }
-            Prepared::Bundle { staged, bundle } => {
+            Prepared::Bundle { staged, bundle, target } => {
                 let mut command = Command::new("/bin/sh");
-                command.args(["-c", SWAP, "sh"]).arg(app.to_string()).arg(bundle).arg(staged);
+                command.args(["-c", SWAP, "sh"]).arg(app.to_string()).arg(bundle).arg(staged).arg(target);
                 command
             }
         }
@@ -304,7 +308,7 @@ fn ask(address: &str, token: Option<&str>) -> Result<ureq::http::Response<ureq::
         .into();
     let mut request = agent
         .get(address)
-        .header("User-Agent", concat!("pencraft/", env!("CARGO_PKG_VERSION")))
+        .header("User-Agent", concat!("quill/", env!("CARGO_PKG_VERSION")))
         .header("Accept", "application/octet-stream")
         .header("X-GitHub-Api-Version", "2022-11-28");
     if let Some(token) = token {
@@ -402,17 +406,21 @@ fn receive(order: &Order<'_>, to: &Path, progress: &Progress, token: &dyn Fn() -
 }
 
 /// Copies the app out of a disk image to beside the bundle it will replace, and gives where it put it.
-// Agent: RUNS hdiutil, ditto and codesign; BLOCKS for a few seconds; WRITES `.Pencraft-update.app` beside `bundle`.
+// Human: a disk image of an older version holds the app under the old name; it is taken when the image has no
+// app under the new one.
+// Agent: RUNS hdiutil, ditto and codesign; BLOCKS for a few seconds; WRITES `.Quill-update.app` beside `bundle`.
 fn stage(image: &Path, bundle: &Path) -> Result<PathBuf, String> {
     let mount = image.with_file_name("mount");
     // Human: a mount left over from an update that was interrupted would be in the way.
     let _ = run(tool("hdiutil").arg("detach").arg(&mount).arg("-force"));
     std::fs::create_dir_all(&mount).map_err(|error| format!("The update couldn't be opened: {error}"))?;
     run(tool("hdiutil").args(["attach", "-nobrowse", "-readonly", "-noautoopen", "-mountpoint"]).arg(&mount).arg(image))?;
-    let staged = bundle.with_file_name(".Pencraft-update.app");
+    let staged = bundle.with_file_name(".Quill-update.app");
     let _ = std::fs::remove_dir_all(&staged);
-    let copied = run(tool("ditto").arg(mount.join(BUNDLE)).arg(&staged))
-        .and_then(|_| run(tool("codesign").args(["--verify", "--strict", SIGNED_BY_US]).arg(&staged)));
+    let app =
+        [BUNDLE, crate::legacy::OLD_BUNDLE].map(|name| mount.join(name)).into_iter().find(|app| app.is_dir()).unwrap_or_else(|| mount.join(BUNDLE));
+    let copied =
+        run(tool("ditto").arg(app).arg(&staged)).and_then(|_| run(tool("codesign").args(["--verify", "--strict", SIGNED_BY_US]).arg(&staged)));
     let _ = run(tool("hdiutil").arg("detach").arg(&mount).arg("-force"));
     match copied {
         Ok(_) => Ok(staged),
@@ -454,16 +462,27 @@ pub fn fetch(files: &Files, place: &Place, progress: &Progress) -> Result<Prepar
     let folder = std::env::temp_dir().join("quill-update");
     std::fs::create_dir_all(&folder).map_err(|error| format!("No folder to download into: {error}"))?;
     let to = folder.join(match place {
-        Place::Setup => "pencraft-setup.exe",
-        Place::Bundle(_) => "pencraft.dmg",
+        Place::Setup => "quill-setup.exe",
+        Place::Bundle(_) => "quill.dmg",
     });
     let file = file_address(API, installer.repository, installer.id);
     let order = Order { file: &file, sums: &file_address(API, checksums.repository, checksums.id), name: &installer.name, proof };
     receive(&order, &to, progress, &super::token)?;
     match place {
         Place::Setup => Ok(Prepared::Setup(to)),
-        Place::Bundle(bundle) => Ok(Prepared::Bundle { staged: stage(&to, bundle)?, bundle: bundle.clone() }),
+        Place::Bundle(bundle) => Ok(Prepared::Bundle {
+            staged: stage(&to, bundle)?,
+            bundle: bundle.clone(),
+            target: target(bundle, &|path| path.symlink_metadata().is_ok()),
+        }),
     }
+}
+
+/// Where the new bundle goes: beside the running `bundle` under [`BUNDLE`] while nothing is there (an older
+/// version's bundle takes the new name with the update), and in the running bundle's place otherwise.
+fn target(bundle: &Path, exists: &dyn Fn(&Path) -> bool) -> PathBuf {
+    let renamed = bundle.with_file_name(BUNDLE);
+    if exists(&renamed) { bundle.to_owned() } else { renamed }
 }
 
 #[cfg(test)]
@@ -504,7 +523,7 @@ mod tests {
 
     /// An empty folder of this test's own in the temporary folder.
     fn folder(name: &str) -> PathBuf {
-        let folder = std::env::temp_dir().join(format!("pencraft-update-test-{}-{name}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-update-test-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         folder
@@ -515,12 +534,15 @@ mod tests {
 
     #[test]
     fn a_mac_program_knows_its_bundle() {
-        let bundle = Path::new("/Applications/Pencraft.app");
-        assert_eq!(bundle_of(&bundle.join("Contents/MacOS/pencraft")).as_deref(), Some(bundle));
-        assert_eq!(bundle_of(Path::new("/Users/me/pencraft/app/target/release/pencraft")), None);
-        assert_eq!(bundle_of(Path::new("/Applications/Pencraft.app/Contents/Resources/pencraft")), None);
-        assert_eq!(bundle_of(Path::new("/Applications/Pencraft/Contents/MacOS/pencraft")), None);
-        assert_eq!(bundle_of(Path::new("pencraft")), None);
+        let bundle = Path::new("/Applications").join(BUNDLE);
+        assert_eq!(bundle_of(&bundle.join("Contents/MacOS/quill")), Some(bundle.clone()));
+        // Human: an older version's bundle, before it took the new name, is a bundle too.
+        let old = Path::new("/Applications").join(crate::legacy::OLD_BUNDLE);
+        assert_eq!(bundle_of(&old.join("Contents/MacOS/quill")), Some(old));
+        assert_eq!(bundle_of(Path::new("/Users/me/quill/app/target/release/quill")), None);
+        assert_eq!(bundle_of(&bundle.join("Contents/Resources/quill")), None);
+        assert_eq!(bundle_of(Path::new("/Applications/Quill/Contents/MacOS/quill")), None);
+        assert_eq!(bundle_of(Path::new("quill")), None);
     }
 
     #[test]
@@ -770,36 +792,86 @@ mod tests {
         assert_eq!(command.get_args().collect::<Vec<_>>(), ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RELAUNCH", "/WAITPID=7"]);
     }
 
-    #[test]
-    fn the_mac_swap_waits_for_the_app_and_opens_the_new_one() {
-        let prepared =
-            Prepared::Bundle { staged: PathBuf::from("/Applications/.Pencraft-update.app"), bundle: PathBuf::from("/Applications/Pencraft.app") };
-        let command = prepared.command(7);
-        assert_eq!(command.get_program(), "/bin/sh");
-        assert_eq!(
-            command.get_args().collect::<Vec<_>>(),
-            ["-c", SWAP, "sh", "7", "/Applications/Pencraft.app", "/Applications/.Pencraft-update.app"]
-        );
-        assert!(SWAP.starts_with(r#"while kill -0 "$1""#));
-        assert!(SWAP.ends_with(r#"/usr/bin/open "$2""#));
+    /// The bundles of a Mac update in `folder`: the running one (an older version's, say) and the one in its place.
+    #[cfg(unix)]
+    fn bundles(folder: &Path, running: &str) -> (PathBuf, PathBuf) {
+        let bundle = folder.join(running);
+        (bundle.clone(), target(&bundle, &|path| path.exists()))
     }
 
-    /// Runs the swap script on folders that stand in for the bundles, with `open` left out.
+    #[test]
+    fn an_older_versions_bundle_is_replaced_by_one_under_the_new_name() {
+        let applications = Path::new("/Applications");
+        let old = applications.join(crate::legacy::OLD_BUNDLE);
+        assert_eq!(target(&old, &|_| false), applications.join(BUNDLE));
+        // Human: with the new name taken already, the update goes where the running app is.
+        assert_eq!(target(&old, &|path| path == applications.join(BUNDLE)), old);
+        let new = applications.join(BUNDLE);
+        assert_eq!(target(&new, &|path| path == new), new);
+    }
+
+    #[test]
+    fn the_mac_swap_waits_for_the_app_and_opens_the_new_one() {
+        let prepared = Prepared::Bundle {
+            staged: PathBuf::from("/Applications/.Quill-update.app"),
+            bundle: Path::new("/Applications").join(crate::legacy::OLD_BUNDLE),
+            target: PathBuf::from("/Applications/Quill.app"),
+        };
+        let command = prepared.command(7);
+        assert_eq!(command.get_program(), "/bin/sh");
+        let old = format!("/Applications/{}", crate::legacy::OLD_BUNDLE);
+        assert_eq!(
+            command.get_args().collect::<Vec<_>>(),
+            ["-c", SWAP, "sh", "7", old.as_str(), "/Applications/.Quill-update.app", "/Applications/Quill.app"]
+        );
+        assert!(SWAP.starts_with(r#"while kill -0 "$1""#));
+        assert!(SWAP.ends_with(r#"if [ -d "$4" ]; then /usr/bin/open "$4"; else /usr/bin/open "$2"; fi"#));
+    }
+
+    /// Runs the swap script on folders that stand in for the bundles, with `open` only saying what it opens,
+    /// and gives what it said.
+    #[cfg(unix)]
+    fn swap(bundle: &Path, staged: &Path, target: &Path) -> String {
+        let script = SWAP.replace("/usr/bin/open", "echo");
+        // Human: a number no process has stands for the app that has already quit.
+        let output = Command::new("/bin/sh").args(["-c", &script, "sh", "4194000"]).arg(bundle).arg(staged).arg(target).output().unwrap();
+        assert!(output.status.success());
+        String::from_utf8(output.stdout).unwrap()
+    }
+
+    /// Two folders that stand in for the running bundle and the staged one.
+    #[cfg(unix)]
+    fn stand_ins(bundle: &Path, staged: &Path) {
+        std::fs::create_dir_all(bundle).unwrap();
+        std::fs::create_dir_all(staged).unwrap();
+        std::fs::write(bundle.join("version"), "old").unwrap();
+        std::fs::write(staged.join("version"), "new").unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_swap_puts_the_new_bundle_under_the_new_name() {
+        let folder = folder("swap-renamed");
+        let ((bundle, target), staged) = (bundles(&folder, crate::legacy::OLD_BUNDLE), folder.join(".Quill-update.app"));
+        assert_eq!(target, folder.join("Quill.app"));
+        stand_ins(&bundle, &staged);
+        assert_eq!(swap(&bundle, &staged, &target), format!("{}\n", target.display()));
+        assert_eq!(std::fs::read_to_string(target.join("version")).unwrap(), "new");
+        assert!(!staged.exists());
+        assert!(!bundle.exists());
+        assert!(!folder.join(format!("{}.old", crate::legacy::OLD_BUNDLE)).exists());
+    }
+
     #[cfg(unix)]
     #[test]
     fn the_swap_puts_the_new_bundle_in_the_old_ones_place() {
         let folder = folder("swap");
-        let (bundle, staged) = (folder.join("Pencraft.app"), folder.join(".Pencraft-update.app"));
-        std::fs::create_dir_all(&bundle).unwrap();
-        std::fs::create_dir_all(&staged).unwrap();
-        std::fs::write(bundle.join("version"), "old").unwrap();
-        std::fs::write(staged.join("version"), "new").unwrap();
-        let script = SWAP.replace("/usr/bin/open", "true");
-        // Human: a number no process has stands for the app that has already quit.
-        let status = Command::new("/bin/sh").args(["-c", &script, "sh", "4194000"]).arg(&bundle).arg(&staged).status().unwrap();
-        assert!(status.success());
+        let ((bundle, target), staged) = (bundles(&folder, "Quill.app"), folder.join(".Quill-update.app"));
+        stand_ins(&bundle, &staged);
+        assert_eq!(target, bundle);
+        assert_eq!(swap(&bundle, &staged, &target), format!("{}\n", bundle.display()));
         assert_eq!(std::fs::read_to_string(bundle.join("version")).unwrap(), "new");
         assert!(!staged.exists());
-        assert!(!folder.join("Pencraft.app.old").exists());
+        assert!(!folder.join("Quill.app.old").exists());
     }
 }

@@ -591,8 +591,7 @@ mod tests {
         assert!(!args.contains(&"--input-format".to_owned()) && input(&job) == "hi");
         let picture = [json!({ "type": "image", "source": { "type": "base64", "media_type": "image/png", "data": "Zm9v" } })];
         let seen = Job { pictures: &picture, ..job };
-        let with: Vec<String> =
-            claude(&seen, Path::new("/home/me/.quill/mcp.json")).get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+        let with: Vec<String> = claude(&seen, Path::new("/home/me/.quill/mcp.json")).get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         assert_eq!(with.iter().position(|a| a == "--input-format").and_then(|at| with.get(at + 1)).map(String::as_str), Some("stream-json"));
         let line: Value = serde_json::from_str(input(&seen).trim_end()).unwrap();
         assert_eq!(

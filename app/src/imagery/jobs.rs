@@ -564,7 +564,7 @@ mod tests {
 
     /// Has the real Gemini service change a picture file made here and keeps the result beside a document in the
     /// temporary folder, the whole way a job goes. Run by hand, with a key that may make pictures:
-    /// `GEMINI_API_KEY=… cargo test -p pencraft -- --ignored the_real_gemini_service_changes`.
+    /// `GEMINI_API_KEY=… cargo test -p quill -- --ignored the_real_gemini_service_changes`.
     #[test]
     #[ignore = "calls the real service and costs money on the key of the person running it"]
     fn the_real_gemini_service_changes_a_picture() {
@@ -600,7 +600,7 @@ mod tests {
 
     /// Has the real Gemini service make a picture and keeps it beside a document in the temporary folder, the
     /// whole way a job goes. Run by hand, with a key that may make pictures:
-    /// `GEMINI_API_KEY=… cargo test -p pencraft -- --ignored the_real_gemini`.
+    /// `GEMINI_API_KEY=… cargo test -p quill -- --ignored the_real_gemini`.
     #[test]
     #[ignore = "calls the real service and costs money on the key of the person running it"]
     fn the_real_gemini_service_makes_a_picture_that_is_kept_with_its_credit() {

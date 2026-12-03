@@ -1,11 +1,11 @@
 //! Quill: a canvas design editor for `.quill` and `.pen` files, written in Rust as a Craft app.
 //!
-//! `pencraft [FILE.quill|FILE.pen]... [--screenshot OUT.png [--dark] [--sidebar VIEW] [--settings PAGE] [--select LAYER] [--points] [--find TEXT] [--attach FILE]... [--actions] [--generate-image] [--activity] [--update-prompt] [--update-required] [--update-collapsed] [--update-download [PERCENT]] [--home] [--welcome [SECONDS]] [--export FILE]]`
-//! `pencraft [--background] [--private] [--no-update-check] [--update-download [PERCENT]] [--welcome] [--assistant ID] [--ask MESSAGE] [FILE.quill|FILE.pen]...` opens the window behind what the user is doing.
-//! `pencraft mcp` connects an AI client to the running app (Model Context Protocol over standard input and output).
+//! `quill [FILE.quill|FILE.pen]... [--screenshot OUT.png [--dark] [--sidebar VIEW] [--settings PAGE] [--select LAYER] [--points] [--find TEXT] [--attach FILE]... [--actions] [--generate-image] [--activity] [--update-prompt] [--update-required] [--update-collapsed] [--update-download [PERCENT]] [--home] [--welcome [SECONDS]] [--export FILE]]`
+//! `quill [--background] [--private] [--no-update-check] [--update-download [PERCENT]] [--welcome] [--assistant ID] [--ask MESSAGE] [FILE.quill|FILE.pen]...` opens the window behind what the user is doing.
+//! `quill mcp` connects an AI client to the running app (Model Context Protocol over standard input and output).
 
 // Human: on Windows a shipped (release) build is a window app: started from the Start menu or the Explorer it
-// opens no black terminal window beside its own. `pencraft mcp` still talks through the pipes its client
+// opens no black terminal window beside its own. `quill mcp` still talks through the pipes its client
 // gives it. A development build stays a terminal program, so its messages show where it was started.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
@@ -84,19 +84,19 @@ const MIN_WINDOW_SIZE: [f32; 2] = [560.0, 400.0];
 const SAMPLES: u16 = 4;
 /// The icon of the window and, on a Mac, of the app in the Dock (`design/icon/build.sh` draws both files).
 // Human: a Mac icon is a plate with room and a shadow round it, as the Dock expects; elsewhere the plate fills
-// the square. Pencraft.app has the same picture as its own icon; this one is for a Quill started without it.
+// the square. Quill.app has the same picture as its own icon; this one is for a Quill started without it.
 const ICON: &[u8] = if cfg!(target_os = "macos") { include_bytes!("../assets/icon-macos.png") } else { include_bytes!("../assets/icon.png") };
-const USAGE: &str = "usage: pencraft [FILE.quill|FILE.pen]... [--screenshot OUT.png [--dark] [--sidebar VIEW] [--settings PAGE] [--select LAYER] [--points] [--find TEXT] [--attach FILE]... [--actions] [--generate-image] [--activity] [--update-prompt] [--update-required] [--update-collapsed] [--update-download [PERCENT]] [--home] [--welcome [SECONDS]] [--export FILE]]\n       pencraft [--background] [--private] [--no-update-check] [--update-download [PERCENT]] [--welcome] [--assistant ID] [--ask MESSAGE] [FILE.quill|FILE.pen]...\n       pencraft mcp
-       pencraft skills [show NAME [FILE] | install [--project DIR | --dir DIR]]";
+const USAGE: &str = "usage: quill [FILE.quill|FILE.pen]... [--screenshot OUT.png [--dark] [--sidebar VIEW] [--settings PAGE] [--select LAYER] [--points] [--find TEXT] [--attach FILE]... [--actions] [--generate-image] [--activity] [--update-prompt] [--update-required] [--update-collapsed] [--update-download [PERCENT]] [--home] [--welcome [SECONDS]] [--export FILE]]\n       quill [--background] [--private] [--no-update-check] [--update-download [PERCENT]] [--welcome] [--assistant ID] [--ask MESSAGE] [FILE.quill|FILE.pen]...\n       quill mcp
+       quill skills [show NAME [FILE] | install [--project DIR | --dir DIR]]";
 
 fn main() -> ExitCode {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
-    // Human: `pencraft mcp` is not the app but the door to it for an AI client: it passes the client's messages
+    // Human: `quill mcp` is not the app but the door to it for an AI client: it passes the client's messages
     // to the running app (and starts it when it isn't running).
     if std::env::args().nth(1).as_deref() == Some("mcp") {
         return link::bridge();
     }
-    // Human: `pencraft skills` lists the skills and writes them where AI clients look for skills; no window.
+    // Human: `quill skills` lists the skills and writes them where AI clients look for skills; no window.
     if std::env::args().nth(1).as_deref() == Some("skills") {
         return skills::command(&std::env::args().skip(2).collect::<Vec<_>>());
     }
@@ -108,9 +108,13 @@ fn main() -> ExitCode {
         }
     };
     // Human: older versions kept their things in another folder; a run that opens a window moves it first, so
-    // the check for a running Quill and everything after it find the folder where it is now.
+    // the check for a running Quill and everything after it find the folder where it is now. On a Mac, an older
+    // version's bundle then takes the new name, and the renamed app is started in this one's place.
     if launch.screenshot.is_none() && !launch.private {
         legacy::settle_home();
+        if legacy::settle_bundle(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
+            return ExitCode::SUCCESS;
+        }
     }
     // A check, or an app an AI client started, must never take focus from what the person is doing.
     // Human: an AI client asks for the app in the background; when a Quill is already running there is
@@ -126,7 +130,7 @@ fn main() -> ExitCode {
     let shooting = launch.screenshot.is_some() || launch.background;
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("Quill")
-        .with_app_id("dev.pencraft.desktop")
+        .with_app_id("dev.quill.desktop")
         .with_inner_size(WINDOW_SIZE)
         .with_min_inner_size(MIN_WINDOW_SIZE)
         .with_drag_and_drop(true);
