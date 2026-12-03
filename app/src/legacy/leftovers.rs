@@ -29,11 +29,38 @@ const ADMIN: &str = "An administrator has to remove it. Ask one to, then choose 
 const CANCELLED: &str = "The removal was cancelled.";
 /// The program that keeps the Mac's list of which app opens which files.
 const LSREGISTER: &str = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
-/// Where the uninstall entries are, under `HKLM` and `HKCU`.
-const UNINSTALL_KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
-/// Where Windows lists the products of an `UpgradeCode`, under `HKLM` for installs for everyone and under
-/// `HKCU` for one user's.
-const UPGRADE_KEYS: [&str; 2] = [r"HKLM\SOFTWARE\Classes\Installer\UpgradeCodes", r"HKCU\Software\Microsoft\Installer\UpgradeCodes"];
+/// The uninstall entry of the setup wizard, the same for Quill and older versions: its `AppId` and `_is1`.
+const WIZARD_KEY: &str = "{CB9CA395-8DE1-4D17-BAC5-AFF90EBE0DC9}_is1";
+/// The folder older versions were installed in on Windows, in Program Files or wherever the user chose.
+const OLD_INSTALL_FOLDER: &str = "Pencraft";
+/// The first version with the new name; any version before it is an older version.
+const FIRST_NEW: (u32, u32, u32) = (0, 5, 0);
+/// The PowerShell script that prints the uninstall entries, as UTF-8 so that any user's name comes through
+/// unchanged ([`registry_entries`] reads it). `PACKED` stands for the old `UpgradeCode`, packed.
+// Human: `reg.exe` prints in the console's code page, which would garble a folder under a user name that isn't
+// plain ASCII; PowerShell reads the registry itself and is told to write UTF-8.
+const REGISTRY_SCRIPT: &str = r"[Console]::OutputEncoding = [Text.Encoding]::UTF8
+$codes = @()
+foreach ($key in 'HKLM:\SOFTWARE\Classes\Installer\UpgradeCodes\PACKED', 'HKCU:\Software\Microsoft\Installer\UpgradeCodes\PACKED') {
+  if (Test-Path $key) { $codes += (Get-Item $key).Property }
+}
+'codes' + [char]9 + ($codes -join ',')
+foreach ($hive in @(@('LocalMachine', '1'), @('CurrentUser', '0'))) {
+  foreach ($view in 'Registry64', 'Registry32') {
+    $root = [Microsoft.Win32.RegistryKey]::OpenBaseKey($hive[0], $view).OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
+    if ($root) {
+      foreach ($name in $root.GetSubKeyNames()) {
+        $entry = $root.OpenSubKey($name)
+        if ($entry) {
+          $fields = @($hive[1], $name) + ('DisplayName', 'DisplayVersion', 'InstallLocation', 'UninstallString' | ForEach-Object { ([string]$entry.GetValue($_)) -replace '[\t\r\n]', ' ' })
+          $fields -join [char]9
+        }
+      }
+    }
+  }
+}";
+/// What PowerShell is told first, so that what it prints is UTF-8.
+const UTF8_OUTPUT: &str = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; ";
 /// What Windows says when a program can only start with an administrator's consent (`ERROR_ELEVATION_REQUIRED`).
 const ELEVATION_REQUIRED: i32 = 740;
 /// Windows' "access denied", from a program or from starting one.
@@ -77,8 +104,12 @@ pub enum How {
 /// A Windows uninstall entry, as far as Quill reads it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Entry {
+    /// The entry's key under `Uninstall`: an MSI's product code, or the setup wizard's [`WIZARD_KEY`].
+    pub key: String,
     /// The name the entry is shown with (`DisplayName`).
     pub display_name: String,
+    /// The version it installed (`DisplayVersion`); empty when the entry doesn't say.
+    pub display_version: String,
     /// Where it was installed (`InstallLocation`); empty when the entry doesn't say.
     pub install_location: String,
     /// The MSI's `UpgradeCode`, when it is one; empty otherwise.
@@ -108,16 +139,50 @@ pub fn counts(path: &Path, own: &Path, trash: &[PathBuf], read_only: &dyn Fn(&Pa
         && !read_only(path)
 }
 
-/// Whether a Windows uninstall entry is an older version's: an MSI of the old `UpgradeCode` that isn't Quill's
-/// own, or an entry whose name or folder still has the old name. Quill's own entries, the setup wizard's (the
-/// same `AppId`, now named Quill) and the MSI's (the same `UpgradeCode`), are not.
+/// Whether a Windows uninstall entry is an older version's.
+///
+/// Quill's own installers use the same entry as older versions did (the setup wizard's `AppId`) or the same
+/// `UpgradeCode` (the MSI), so for those the version decides: one before 0.5.0 is old, whatever it is named.
+/// Without a version, the old name decides: the entry's name, or the name of its folder. Any other program is
+/// old only when it is named exactly as older versions were ("Pencraft", or that and a version).
 #[must_use]
 pub fn is_old_install(entry: &Entry) -> bool {
-    let old_named = |text: &str| text.to_ascii_lowercase().contains(OLD_ENDING);
+    let named_old = |text: &str| {
+        let text = text.trim();
+        text.eq_ignore_ascii_case(OLD_ENDING)
+            || text.get(..OLD_ENDING.len()).is_some_and(|start| start.eq_ignore_ascii_case(OLD_ENDING))
+                && text.get(OLD_ENDING.len()..).and_then(|rest| rest.strip_prefix(' ')).and_then(version).is_some()
+    };
+    let ours = entry.key.eq_ignore_ascii_case(WIZARD_KEY) || entry.upgrade_code.trim_matches(['{', '}']).eq_ignore_ascii_case(OLD_UPGRADE_CODE);
+    if !ours {
+        return named_old(&entry.display_name);
+    }
+    if let Some(installed) = version(&entry.display_version) {
+        return installed < FIRST_NEW;
+    }
     let folder = entry.install_location.trim_end_matches(['\\', '/']).rsplit(['\\', '/']).next().unwrap_or_default();
-    let old_code = entry.upgrade_code.trim_matches(['{', '}']).eq_ignore_ascii_case(OLD_UPGRADE_CODE);
-    let own = entry.display_name.trim().eq_ignore_ascii_case("Quill") && !old_named(folder);
-    (old_code && !own) || old_named(&entry.display_name) || old_named(folder)
+    named_old(&entry.display_name) || folder.eq_ignore_ascii_case(OLD_INSTALL_FOLDER)
+}
+
+/// The first three numbers of a version ("0.4.2", "0.4.2.0"); `None` for anything else.
+#[must_use]
+fn version(text: &str) -> Option<(u32, u32, u32)> {
+    let mut numbers = text.trim().split('.').map(str::parse::<u32>);
+    let (Some(Ok(major)), Some(Ok(minor))) = (numbers.next(), numbers.next()) else { return None };
+    let patch = match numbers.next() {
+        Some(Ok(patch)) => patch,
+        Some(Err(_)) => return None,
+        None => 0,
+    };
+    Some((major, minor, patch))
+}
+
+/// Whether the folder an install entry names (`location`) holds Quill's own program or bundle (`own`).
+// Human: Windows doesn't tell paths by their capitals, so neither does this.
+#[must_use]
+fn holds(location: &str, own: &Path) -> bool {
+    let folder = location.trim().trim_end_matches(['\\', '/']).to_lowercase();
+    !folder.is_empty() && Path::new(&own.to_string_lossy().to_lowercase()).starts_with(&folder)
 }
 
 /// Whether the file at `path` is the program of an older version: it has the old program's name, and no Quill
@@ -139,6 +204,17 @@ pub fn find() -> Vec<Copy> {
     let mounts = if cfg!(target_os = "macos") { read_only_mounts(&printed("/sbin/mount", &[]).unwrap_or_default()) } else { Vec::new() };
     let read_only = |path: &Path| mounts.iter().any(|mount| path.starts_with(mount));
     let mut found: Vec<(PathBuf, How)> = Vec::new();
+    // Human: the programs of older versions on PATH; one in an install's folder is removed with that install.
+    let mut programs: Vec<PathBuf> = Vec::new();
+    for folder in crate::settings::program_folders() {
+        for name in OLD_PROGRAMS {
+            let path = folder.join(name);
+            let real = path.canonicalize().unwrap_or_else(|_| path.clone());
+            if path.is_file() && is_old_program(&path) && counts(&real, &own, &trash, &read_only) && !programs.contains(&path) {
+                programs.push(path);
+            }
+        }
+    }
     if cfg!(target_os = "macos") {
         for bundle in mac_bundles(home.as_deref()) {
             if counts(&bundle, &own, &trash, &read_only) && read_plist(&bundle).is_some_and(|plist| is_old_bundle(&plist)) {
@@ -147,22 +223,24 @@ pub fn find() -> Vec<Copy> {
         }
     }
     if cfg!(windows) {
-        for (entry, admin) in windows_entries() {
+        let program_files = std::env::var_os("ProgramW6432").or_else(|| std::env::var_os("ProgramFiles")).map(PathBuf::from);
+        let script = REGISTRY_SCRIPT.replace("PACKED", &packed(OLD_UPGRADE_CODE));
+        let printed = printed("powershell", &["-NoProfile", "-NonInteractive", "-Command", &script]).unwrap_or_default();
+        for (entry, admin) in registry_entries(&printed) {
             if is_old_install(&entry)
+                && !holds(&entry.install_location, &own)
                 && let Some(command) = uninstall_command(&entry)
             {
-                found.push((install_place(&entry), How::Uninstall { command, admin }));
+                let at = install_place(&entry, &programs, program_files.as_deref(), &|path| path.is_dir());
+                found.push((at, How::Uninstall { command, admin }));
             }
         }
     }
-    for folder in crate::settings::program_folders() {
-        for name in OLD_PROGRAMS {
-            let path = folder.join(name);
-            let real = path.canonicalize().unwrap_or_else(|_| path.clone());
-            let inside = |at: &PathBuf| path.starts_with(at) || real.starts_with(at);
-            if path.is_file() && is_old_program(&path) && counts(&real, &own, &trash, &read_only) && !found.iter().any(|(at, _)| inside(at)) {
-                found.push((path, How::Program));
-            }
+    for path in programs {
+        let real = path.canonicalize().unwrap_or_else(|_| path.clone());
+        let inside = |at: &PathBuf| holds(&at.to_string_lossy(), &path) || holds(&at.to_string_lossy(), &real);
+        if !found.iter().any(|(at, _)| inside(at)) {
+            found.push((path, How::Program));
         }
     }
     let processes = process_paths();
@@ -284,54 +362,39 @@ fn read_only_mounts(printed: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-/// The uninstall entries under `HKLM` and `HKCU`, in both registry views, each with whether it is for everyone
-/// (and needs an administrator), and an MSI's `UpgradeCode` when it is the old one.
-fn windows_entries() -> Vec<(Entry, bool)> {
+/// The uninstall entries in what [`REGISTRY_SCRIPT`] printed, each with whether it is for everyone (and needs an
+/// administrator), and the old `UpgradeCode` on an MSI's entry that has it. An entry seen in both registry
+/// views is taken once.
+#[must_use]
+fn registry_entries(printed: &str) -> Vec<(Entry, bool)> {
     let mut old_products: Vec<String> = Vec::new();
-    for key in UPGRADE_KEYS {
-        let key = format!(r"{key}\{}", packed(OLD_UPGRADE_CODE));
-        old_products.extend(printed("reg", &["query", &key]).map(|text| products(&text)).unwrap_or_default());
-    }
-    let mut found: Vec<(String, Entry, bool)> = Vec::new();
-    for (hive, admin) in [("HKLM", true), ("HKCU", false)] {
-        for view in ["/reg:64", "/reg:32"] {
-            let key = format!(r"{hive}\{UNINSTALL_KEY}");
-            for (name, mut entry) in printed("reg", &["query", &key, "/s", view]).map(|text| uninstall_entries(&text)).unwrap_or_default() {
-                if old_products.iter().any(|product| product.eq_ignore_ascii_case(&name)) {
+    let mut found: Vec<(Entry, bool)> = Vec::new();
+    for line in printed.lines() {
+        let fields: Vec<&str> = line.trim_end_matches('\r').split('\t').collect();
+        match fields.as_slice() {
+            ["codes", codes] => old_products.extend(codes.split(',').filter_map(unpacked)),
+            [hive, key, name, version, location, uninstall] => {
+                let admin = *hive == "1";
+                let mut entry = Entry {
+                    key: (*key).to_owned(),
+                    display_name: name.trim().to_owned(),
+                    display_version: version.trim().to_owned(),
+                    install_location: location.trim().to_owned(),
+                    upgrade_code: String::new(),
+                    uninstall_string: uninstall.trim().to_owned(),
+                };
+                if old_products.iter().any(|product| product.eq_ignore_ascii_case(key)) {
                     OLD_UPGRADE_CODE.clone_into(&mut entry.upgrade_code);
                 }
-                if !found.iter().any(|(seen, _, was)| seen.eq_ignore_ascii_case(&name) && *was == admin) {
-                    found.push((name, entry, admin));
+                let seen = found.iter().any(|(was, for_all)| was.key.eq_ignore_ascii_case(key) && *for_all == admin);
+                if !seen && (!entry.display_name.is_empty() || !entry.uninstall_string.is_empty()) {
+                    found.push((entry, admin));
                 }
             }
-        }
-    }
-    found.into_iter().map(|(_, entry, admin)| (entry, admin)).collect()
-}
-
-/// The uninstall entries in what `reg query <Uninstall> /s` printed: each key's last name, with its entry.
-#[must_use]
-fn uninstall_entries(printed: &str) -> Vec<(String, Entry)> {
-    let mut entries: Vec<(String, Entry)> = Vec::new();
-    for line in printed.lines() {
-        if line.starts_with("HKEY_") {
-            let name = line.trim().rsplit('\\').next().unwrap_or_default().to_owned();
-            entries.push((name, Entry::default()));
-            continue;
-        }
-        let Some((_, entry)) = entries.last_mut() else { continue };
-        let mut parts = line.trim().splitn(3, "    ");
-        let (Some(name), Some(_kind)) = (parts.next(), parts.next()) else { continue };
-        let value = parts.next().unwrap_or_default().trim().to_owned();
-        match name {
-            "DisplayName" => entry.display_name = value,
-            "InstallLocation" => entry.install_location = value,
-            "UninstallString" => entry.uninstall_string = value,
             _ => {}
         }
     }
-    entries.retain(|(_, entry)| !entry.display_name.is_empty() || !entry.uninstall_string.is_empty());
-    entries
+    found
 }
 
 /// The command that removes `entry`: `msiexec /x {ProductCode}` for an MSI, and the setup wizard's uninstaller
@@ -353,10 +416,21 @@ fn uninstall_command(entry: &Entry) -> Option<Vec<OsString>> {
     (!program.is_empty()).then(|| vec![program.into(), "/SILENT".into()])
 }
 
-/// Where an install is: its folder, or, when the entry doesn't say, its name.
-fn install_place(entry: &Entry) -> PathBuf {
+/// Where an install is: the folder its entry names. The MSI of older versions names none: then the folder of an
+/// older version's program found on PATH (`programs`), or else its own folder in Program Files
+/// (`program_files`) when that is there (`is_folder` says); the entry's name only when none of those is known.
+#[must_use]
+fn install_place(entry: &Entry, programs: &[PathBuf], program_files: Option<&Path>, is_folder: &dyn Fn(&Path) -> bool) -> PathBuf {
     let folder = entry.install_location.trim().trim_end_matches(['\\', '/']);
-    PathBuf::from(if folder.is_empty() { entry.display_name.trim() } else { folder })
+    if !folder.is_empty() {
+        return PathBuf::from(folder);
+    }
+    programs
+        .iter()
+        .filter_map(|program| program.parent())
+        .chain(program_files.map(|folder| folder.join(OLD_INSTALL_FOLDER)).as_deref().filter(|folder| is_folder(folder)))
+        .next()
+        .map_or_else(|| PathBuf::from(entry.display_name.trim()), Path::to_path_buf)
 }
 
 /// A GUID as Windows keeps it under `UpgradeCodes`: each of the first three parts backwards, and each byte of
@@ -386,17 +460,11 @@ fn unpacked(packed_guid: &str) -> Option<String> {
     Some(format!("{{{}-{}-{}-{}-{}}}", &plain[0..8], &plain[8..12], &plain[12..16], &plain[16..20], &plain[20..32]))
 }
 
-/// The product codes, in braces, that what `reg query <UpgradeCodes\code>` printed lists as its value names.
-#[must_use]
-fn products(printed: &str) -> Vec<String> {
-    printed.lines().filter(|line| line.starts_with(' ')).filter_map(|line| unpacked(line.split_whitespace().next()?)).collect()
-}
-
 /// The paths of the programs that are running, one a line, as `ps` (Mac, Linux) or `PowerShell` (Windows)
 /// prints them; empty when they couldn't be asked.
 fn process_paths() -> String {
     if cfg!(windows) {
-        printed("powershell", &["-NoProfile", "-NonInteractive", "-Command", "Get-Process | ForEach-Object { $_.Path }"])
+        printed("powershell", &["-NoProfile", "-NonInteractive", "-Command", &format!("{UTF8_OUTPUT}Get-Process | ForEach-Object {{ $_.Path }}")])
     } else {
         printed("/bin/ps", &["-axo", "comm="])
     }
@@ -543,33 +611,84 @@ mod tests {
 
     #[test]
     fn windows_entry_old_by_upgrade_code_or_name() {
+        // Human: the MSI of older versions, as Windows lists it: named Quill, with no folder, the old UpgradeCode.
         let msi = Entry {
-            display_name: String::new(),
+            key: "{0A1B2C3D-0000-1111-2222-333344445555}".to_owned(),
+            display_name: "Quill".to_owned(),
+            display_version: "0.4.2".to_owned(),
             install_location: String::new(),
-            upgrade_code: format!("{{{OLD_UPGRADE_CODE}}}"),
+            upgrade_code: OLD_UPGRADE_CODE.to_owned(),
             uninstall_string: "MsiExec.exe /X{0A1B2C3D-0000-1111-2222-333344445555}".to_owned(),
         };
         assert!(is_old_install(&msi));
+        // Human: Quill's own MSI keeps the UpgradeCode, so that it replaces an older one; it is not old.
+        assert!(!is_old_install(&Entry { display_version: "0.5.0".to_owned(), ..msi.clone() }));
+        assert!(!is_old_install(&Entry { display_version: "0.6.1.0".to_owned(), ..msi.clone() }));
         let named = Entry {
+            key: "Something else".to_owned(),
             display_name: "Pencraft".to_owned(),
-            install_location: String::new(),
-            upgrade_code: String::new(),
             uninstall_string: r#""C:\Program Files\Pencraft\unins000.exe""#.to_owned(),
+            ..Entry::default()
         };
         assert!(is_old_install(&named));
-        let in_old_folder =
-            Entry { display_name: "Something".to_owned(), install_location: r"C:\Program Files\Pencraft\".to_owned(), ..Entry::default() };
-        assert!(is_old_install(&in_old_folder));
+        assert!(is_old_install(&Entry { display_name: "Pencraft 0.4.2".to_owned(), ..named.clone() }));
         let wizard = Entry {
+            key: WIZARD_KEY.to_owned(),
             display_name: "Quill".to_owned(),
+            display_version: "0.5.0".to_owned(),
             install_location: r"C:\Users\me\AppData\Local\Programs\Quill\".to_owned(),
             upgrade_code: String::new(),
             uninstall_string: r#""C:\Users\me\AppData\Local\Programs\Quill\unins000.exe""#.to_owned(),
         };
         assert!(!is_old_install(&wizard));
-        // Human: Quill's own MSI keeps the UpgradeCode, so that it replaces an older one; it is not old.
-        let own_msi = Entry { display_name: "Quill".to_owned(), install_location: r"C:\Program Files\Quill\".to_owned(), ..msi };
-        assert!(!is_old_install(&own_msi));
+        // Human: the wizard's entry of an older version, and one that says no version but has the old folder.
+        assert!(is_old_install(&Entry { display_version: "0.4.2".to_owned(), ..wizard.clone() }));
+        let unversioned = Entry { display_version: String::new(), install_location: r"C:\Program Files\Pencraft\".to_owned(), ..wizard.clone() };
+        assert!(is_old_install(&unversioned));
+    }
+
+    #[test]
+    fn a_program_that_only_contains_the_old_name_is_not_old() {
+        let other = Entry {
+            key: "PencraftTools".to_owned(),
+            display_name: "Pencraft Tools".to_owned(),
+            install_location: r"C:\Program Files\Pencraft\".to_owned(),
+            uninstall_string: r#""C:\Program Files\Pencraft Tools\uninstall.exe""#.to_owned(),
+            ..Entry::default()
+        };
+        assert!(!is_old_install(&other));
+        assert!(!is_old_install(&Entry { display_name: "MyPencraftHelper".to_owned(), ..other }));
+    }
+
+    #[test]
+    fn quills_own_wizard_entry_in_an_old_named_folder_is_not_old() {
+        let location = r"D:\Apps\pencraft-tools\";
+        let own = Entry {
+            key: WIZARD_KEY.to_owned(),
+            display_name: "Quill".to_owned(),
+            display_version: "0.5.0".to_owned(),
+            install_location: location.to_owned(),
+            upgrade_code: String::new(),
+            uninstall_string: r#""D:\Apps\pencraft-tools\unins000.exe""#.to_owned(),
+        };
+        assert!(!is_old_install(&own));
+        // Human: whatever an entry says, one whose folder holds the running Quill is never removed.
+        assert_eq!(holds(location, Path::new(r"D:\APPS\Pencraft-Tools\quill.exe")), cfg!(windows));
+        assert!(holds("/opt/pencraft-tools/", Path::new("/opt/pencraft-tools/quill")));
+        assert!(!holds("/opt/pencraft-tools/", Path::new("/opt/quill/quill")));
+        assert!(!holds("", Path::new("/opt/quill/quill")));
+    }
+
+    #[test]
+    fn the_old_msi_is_given_its_real_folder() {
+        let msi = Entry { display_name: "Quill".to_owned(), ..Entry::default() };
+        let on_path = [PathBuf::from("/pf/Pencraft/pencraft.exe")];
+        let program_files = Path::new("/pf");
+        assert_eq!(install_place(&msi, &on_path, Some(program_files), &|_| false), PathBuf::from("/pf/Pencraft"));
+        assert_eq!(install_place(&msi, &[], Some(program_files), &|folder| folder == Path::new("/pf/Pencraft")), PathBuf::from("/pf/Pencraft"));
+        assert_eq!(install_place(&msi, &[], Some(program_files), &|_| false), PathBuf::from("Quill"));
+        let named = Entry { install_location: "/somewhere/Pencraft/".to_owned(), ..msi };
+        assert_eq!(install_place(&named, &on_path, Some(program_files), &|_| true), PathBuf::from("/somewhere/Pencraft"));
     }
 
     #[test]
@@ -642,26 +761,34 @@ mod tests {
     }
 
     #[test]
-    fn uninstall_entries_are_read_from_what_reg_prints() {
-        let printed = "\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{0A1B2C3D-0000-1111-2222-333344445555}\r\n    DisplayName    REG_SZ    Pencraft\r\n    UninstallString    REG_EXPAND_SZ    MsiExec.exe /X{0A1B2C3D-0000-1111-2222-333344445555}\r\n\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{CB9CA395-8DE1-4D17-BAC5-AFF90EBE0DC9}_is1\r\n    DisplayName    REG_SZ    Quill\r\n    InstallLocation    REG_SZ    C:\\Program Files\\Quill\\\r\n    UninstallString    REG_SZ    \"C:\\Program Files\\Quill\\unins000.exe\"\r\n";
-        let entries = uninstall_entries(printed);
+    fn uninstall_entries_are_read_from_what_powershell_prints() {
+        let printed = "codes\tD3C2B1A0000011112222333344445555\r\n\
+            1\t{0A1B2C3D-0000-1111-2222-333344445555}\tQuill\t0.4.2\t\tMsiExec.exe /X{0A1B2C3D-0000-1111-2222-333344445555}\r\n\
+            0\t{CB9CA395-8DE1-4D17-BAC5-AFF90EBE0DC9}_is1\tQuill\t0.5.0\tC:\\Users\\Jörg\\AppData\\Local\\Programs\\Quill\\\t\"C:\\Users\\Jörg\\AppData\\Local\\Programs\\Quill\\unins000.exe\"\r\n\
+            1\t{0A1B2C3D-0000-1111-2222-333344445555}\tQuill\t0.4.2\t\tMsiExec.exe /X{0A1B2C3D-0000-1111-2222-333344445555}\r\n\
+            1\tEmpty\t\t\t\t\r\n";
+        let entries = registry_entries(printed);
         assert_eq!(entries.len(), 2);
-        assert_eq!(entries[0].0, "{0A1B2C3D-0000-1111-2222-333344445555}");
-        assert_eq!(entries[0].1.display_name, "Pencraft");
-        assert_eq!(entries[1].1.install_location, r"C:\Program Files\Quill\");
-        assert_eq!(entries[1].1.uninstall_string, r#""C:\Program Files\Quill\unins000.exe""#);
-        let msi: Vec<OsString> = vec!["msiexec".into(), "/x".into(), "{0A1B2C3D-0000-1111-2222-333344445555}".into()];
-        assert_eq!(uninstall_command(&entries[0].1), Some(msi));
-        let wizard: Vec<OsString> = vec![r"C:\Program Files\Quill\unins000.exe".into(), "/SILENT".into()];
-        assert_eq!(uninstall_command(&entries[1].1), Some(wizard));
+        let (msi, for_all) = &entries[0];
+        assert!(*for_all);
+        assert_eq!((msi.upgrade_code.as_str(), msi.display_version.as_str()), (OLD_UPGRADE_CODE, "0.4.2"));
+        assert!(is_old_install(msi));
+        let (wizard, for_all) = &entries[1];
+        assert!(!*for_all && wizard.upgrade_code.is_empty());
+        assert_eq!(wizard.install_location, r"C:\Users\Jörg\AppData\Local\Programs\Quill\");
+        assert!(!is_old_install(wizard));
+        let msi_command: Vec<OsString> = vec!["msiexec".into(), "/x".into(), "{0A1B2C3D-0000-1111-2222-333344445555}".into()];
+        assert_eq!(uninstall_command(msi), Some(msi_command));
+        let wizard_command: Vec<OsString> = vec![r"C:\Users\Jörg\AppData\Local\Programs\Quill\unins000.exe".into(), "/SILENT".into()];
+        assert_eq!(uninstall_command(wizard), Some(wizard_command));
     }
 
     #[test]
     fn product_codes_of_the_old_upgrade_code() {
         assert_eq!(packed(OLD_UPGRADE_CODE), "D5BDC4F83CF73FD4A8D5F78551119230");
         assert_eq!(unpacked("D5BDC4F83CF73FD4A8D5F78551119230").as_deref(), Some(format!("{{{OLD_UPGRADE_CODE}}}").as_str()));
-        let printed = "\r\nHKEY_LOCAL_MACHINE\\SOFTWARE\\Classes\\Installer\\UpgradeCodes\\D5BDC4F83CF73FD4A8D5F78551119230\r\n    D3C2B1A0000011112222333344445555    REG_SZ    \r\n";
-        assert_eq!(products(printed), vec!["{0A1B2C3D-0000-1111-2222-333344445555}".to_owned()]);
+        assert_eq!(unpacked("not packed"), None);
+        assert!(REGISTRY_SCRIPT.contains("PACKED"));
     }
 
     #[test]
