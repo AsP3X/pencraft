@@ -204,7 +204,7 @@ card, and could not download the file either.
 
 For the public to get updates, the releases must be readable without a
 sign-in: make the repository public, or publish the release files to a
-public repository and point `REPOSITORY` in `app/src/update.rs` at it.
+public repository and point `REPOSITORIES` in `app/src/update.rs` at it.
 
 ## Moving to the quill repository
 

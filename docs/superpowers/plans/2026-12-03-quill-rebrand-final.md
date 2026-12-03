@@ -424,6 +424,11 @@ When the transition is over, published in `AsP3X/quill`:
 - remove `"AsP3X/pencraft"` from `REPOSITORIES`;
 - remove the hidden `Pencraft.app` from the image and `pencraft.exe` from the installers;
 - remove the gate of Task 12 with the rest of `legacy`;
+- then follow the compiler, ISCC and WiX to what used the removed pieces, and also remove what would still
+  compile without them: `Document.old_stamp` in pen-doc, the `old_clients_told` setting, the "Update files from
+  older versions…" command and `Then::Sweep`, the setup wizard's task text about "older design files" (`installer/quill.iss`), and the
+  transition paragraphs in `docs/RELEASING.md` and the comments about the hidden bundle in
+  `installer/build-macos.sh`;
 - delete this plan.
 
 Then `git grep -i pencraft` and `git ls-files | grep -i pencraft` both print nothing.

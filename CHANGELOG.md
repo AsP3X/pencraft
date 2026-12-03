@@ -29,21 +29,30 @@ behind so that nothing is lost.
   says where the old copy is and offers to remove it. When removing it
   needs an administrator, the message says so, and you can check again or
   quit Quill.
+- **A few things you may need to redo.** Claude Code permission rules that
+  allow Quill's tools by name start with `mcp__` and the server's old name:
+  allow the tools again under `mcp__quill__`. A taskbar pin on Windows still
+  points at the older version's program: unpin it and pin Quill again.
+  Skills that older versions installed into AI apps still name the old
+  tools: run `quill skills install` again to write them anew.
 
 ### Added
 
 - **A command that updates files from older versions.** "Update files from
-  older versions…" asks for a folder and writes the designs and bundles of
-  older versions in it, and in the folders below it, as `.quill` files
-  beside them. Files that are open, files that already have a `.quill`
-  file beside them and files that can't be read are skipped with the
-  reason, and none is deleted.
-- **Older setups of AI apps, in Settings › MCP.** AI apps that were set up
-  for the old name are listed there. "Update" or "Update all" gives them
-  the new one; a settings file is copied beside itself first, and a file
-  that can't be read or already names Quill is left as it is, with the
-  reason shown in its row. AI apps that were set up before keep working in
-  the meantime.
+  older versions…" asks for a folder and looks through it and the folders
+  below it: bundles of older versions are written as `.quill` files beside
+  them, and `.quill` and `.pen` files that older versions marked as theirs
+  are written again in place. Files that are open, bundles that already
+  have a `.quill` file beside them and files that can't be read are
+  skipped with the reason, and none is deleted.
+- **AI apps set up by older versions are moved to the new name.** An AI
+  app that was set up with the full path of an older version's program
+  stops finding that program once the older version is gone, so Quill
+  updates it by itself at the first start and tells you which ones it
+  updated. The others are listed in Settings › MCP under "Older setups":
+  "Update" or "Update all" gives them the new name. A settings file is
+  copied beside itself first, and a file that can't be read or already
+  names Quill is left as it is, with the reason shown in its row.
 
 ## [0.4.2] - 2026-11-27
 
