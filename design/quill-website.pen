@@ -1,6 +1,6 @@
 {
   "version": "2.22",
-  "pencraft": {
+  "quill": {
     "format": 1
   },
   "children": [
@@ -9,7 +9,7 @@
       "id": "page",
       "x": 0,
       "y": 0,
-      "name": "Pencraft · Landing",
+      "name": "Quill · Landing",
       "width": 1440,
       "layout": "vertical",
       "fill": "$bg",
@@ -46,7 +46,7 @@
                   "type": "text",
                   "id": "bEmiP",
                   "fill": "$ink",
-                  "content": "Pencraft",
+                  "content": "Quill",
                   "fontFamily": "$display",
                   "fontSize": 22,
                   "fontWeight": "700",
@@ -148,7 +148,7 @@
                   "id": "ogZgN",
                   "width": "fill_container",
                   "fill": "$ink-2",
-                  "content": "Pencraft is a canvas editor with a designer built into its chat. Describe a screen, a poster or a component set, and it draws real layers on your canvas: frames, layouts, variables. Select them, change them, undo them one step at a time.",
+                  "content": "Quill is a canvas editor with a designer built into its chat. Describe a screen, a poster or a component set, and it draws real layers on your canvas: frames, layouts, variables. Select them, change them, undo them one step at a time.",
                   "textGrowth": "fixed-width",
                   "fontFamily": "$body",
                   "fontSize": 18,
@@ -276,7 +276,7 @@
                           "type": "text",
                           "id": "q3Bhv",
                           "fill": "$app-text",
-                          "content": "Pencraft",
+                          "content": "Quill",
                           "fontFamily": "$body",
                           "fontSize": 13,
                           "fontWeight": "600"
@@ -3237,7 +3237,7 @@
                   "type": "text",
                   "id": "VgHwb",
                   "fill": "$ink",
-                  "content": "Pencraft",
+                  "content": "Quill",
                   "fontFamily": "$display",
                   "fontSize": 16,
                   "fontWeight": "700"
@@ -3269,7 +3269,7 @@
                   "type": "text",
                   "id": "IGH8M",
                   "fill": "$ink-2",
-                  "content": "© 2026 Pencraft",
+                  "content": "© 2026 Quill",
                   "fontFamily": "$body",
                   "fontSize": 13
                 }

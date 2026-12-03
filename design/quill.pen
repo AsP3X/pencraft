@@ -1,6 +1,6 @@
 {
   "version": "2.22",
-  "pencraft": {
+  "quill": {
     "format": 1,
     "features": [
       "componentStates"
@@ -2324,7 +2324,7 @@
                   "type": "text",
                   "id": "oee29",
                   "fill": "$fg",
-                  "content": "Pencraft",
+                  "content": "Quill",
                   "fontFamily": "Segoe UI",
                   "fontSize": 17,
                   "fontWeight": "600"
@@ -4221,7 +4221,7 @@
                   "type": "text",
                   "id": "qwg2c",
                   "fill": "$fg",
-                  "content": "Pencraft",
+                  "content": "Quill",
                   "fontFamily": "Segoe UI",
                   "fontSize": 17,
                   "fontWeight": "600"
@@ -6091,7 +6091,7 @@
                   "type": "text",
                   "id": "pOhNt",
                   "fill": "$fg",
-                  "content": "Pencraft",
+                  "content": "Quill",
                   "fontFamily": "Segoe UI",
                   "fontSize": 30,
                   "fontWeight": "700"
@@ -6312,7 +6312,7 @@
                           "type": "text",
                           "id": "rhbFN",
                           "fill": "$fg",
-                          "content": "Settings redesign.pencraft",
+                          "content": "Settings redesign.quill",
                           "fontFamily": "Segoe UI",
                           "fontSize": 13
                         },
@@ -6320,7 +6320,7 @@
                           "type": "text",
                           "id": "84uCM",
                           "fill": "$muted",
-                          "content": "C:\\Users\\asp3x\\Documents\\development\\pencraft\\design",
+                          "content": "C:\\Users\\asp3x\\Documents\\development\\quill\\design",
                           "fontFamily": "Segoe UI",
                           "fontSize": 12
                         }
@@ -6488,7 +6488,7 @@
                   "type": "text",
                   "id": "VnKDI",
                   "fill": "$fg",
-                  "content": "Pencraft",
+                  "content": "Quill",
                   "fontFamily": "Segoe UI",
                   "fontSize": 17,
                   "fontWeight": "600"
@@ -7304,7 +7304,7 @@
                   "id": "OzS4V",
                   "width": "fill_container",
                   "fill": "$fg",
-                  "content": "Pencraft 0.19.0 is out",
+                  "content": "Quill 0.19.0 is out",
                   "textGrowth": "fixed-width",
                   "fontFamily": "Segoe UI",
                   "fontSize": 13,
@@ -8166,7 +8166,7 @@
               "type": "text",
               "id": "il5j2",
               "fill": "$rd-text",
-              "content": "Pencraft",
+              "content": "Quill",
               "fontFamily": "Segoe UI Variable",
               "fontSize": 13,
               "fontWeight": "700"
@@ -10008,7 +10008,7 @@
               "type": "text",
               "id": "aWTQS",
               "fill": "$rd-text",
-              "content": "Pencraft",
+              "content": "Quill",
               "fontFamily": "Segoe UI Variable",
               "fontSize": 13,
               "fontWeight": "700"
@@ -12155,7 +12155,7 @@
                   "type": "text",
                   "id": "Mhh98",
                   "fill": "$rd-text",
-                  "content": "Pencraft",
+                  "content": "Quill",
                   "fontFamily": "Segoe UI Variable",
                   "fontSize": 28,
                   "fontWeight": "700"
@@ -12418,7 +12418,7 @@
                               "type": "text",
                               "id": "oIpRc",
                               "fill": "$rd-text",
-                              "content": "Settings redesign.pencraft",
+                              "content": "Settings redesign.quill",
                               "fontFamily": "Segoe UI Variable",
                               "fontSize": 13,
                               "fontWeight": "600"
@@ -12427,7 +12427,7 @@
                               "type": "text",
                               "id": "rw9o6",
                               "fill": "$rd-muted",
-                              "content": "C:\\Users\\asp3x\\Documents\\development\\pencraft\\design",
+                              "content": "C:\\Users\\asp3x\\Documents\\development\\quill\\design",
                               "fontFamily": "Segoe UI Variable",
                               "fontSize": 12
                             }
@@ -12671,7 +12671,7 @@
               "type": "text",
               "id": "QyGC6",
               "fill": "$rd-text",
-              "content": "Pencraft",
+              "content": "Quill",
               "fontFamily": "Segoe UI Variable",
               "fontSize": 13,
               "fontWeight": "700"
@@ -13573,7 +13573,7 @@
                               "type": "text",
                               "id": "zwG4K",
                               "fill": "$rd-muted",
-                              "content": "Claude Code, Cursor and Codex can read and change open documents through pencraft mcp.",
+                              "content": "Claude Code, Cursor and Codex can read and change open documents through quill mcp.",
                               "fontFamily": "Segoe UI Variable",
                               "fontSize": 12
                             }
@@ -14588,7 +14588,7 @@
                   "id": "xcWfR",
                   "width": "fill_container",
                   "fill": "$rd-text",
-                  "content": "Pencraft 0.19.0 is out",
+                  "content": "Quill 0.19.0 is out",
                   "textGrowth": "fixed-width",
                   "fontFamily": "Segoe UI Variable",
                   "fontSize": 13,
