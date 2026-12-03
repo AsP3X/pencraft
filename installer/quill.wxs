@@ -2,15 +2,16 @@
 <!--
   MSI installer for Quill. Built with the WiX Toolset (v4 or v5):
 
-    wix build installer\pencraft.wxs -arch x64 -b installer ^
-      -d Version=0.2.0 -d ExePath=app\target\release\pencraft.exe ^
-      -o app\target\installer\pencraft-0.2.0-x64.msi
+    wix build installer\quill.wxs -arch x64 -b installer ^
+      -d Version=0.5.0 -d ExePath=app\target\release\quill.exe ^
+      -o app\target\installer\quill-0.5.0-x64.msi
 
   installer\build.ps1 does this with the version from app\Cargo.toml.
 
   Installs for all users into Program Files, adds a Start menu shortcut and
-  puts the folder on the system PATH, so AI clients can run `pencraft mcp`.
-  A newer version replaces an older one.
+  puts the folder on the system PATH, so AI clients can run `quill mcp`.
+  A newer version replaces an older one, and an install of the old name
+  with it: the old folder is removed by the upgrade.
   The UpgradeCode must never change: it is how Windows knows two versions
   are the same product.
 -->
@@ -35,15 +36,17 @@
 
     <!-- The icon in Programs and Features. The file is found through the
          bind path (-b installer). The shortcut shows the icon inside
-         pencraft.exe, which is the same one (app\build.rs). -->
-    <Icon Id="PencraftIcon.ico" SourceFile="pencraft.ico" />
-    <Property Id="ARPPRODUCTICON" Value="PencraftIcon.ico" />
+         quill.exe, which is the same one (app\build.rs). -->
+    <Icon Id="QuillIcon.ico" SourceFile="quill.ico" />
+    <Property Id="ARPPRODUCTICON" Value="QuillIcon.ico" />
 
     <StandardDirectory Id="ProgramFiles64Folder">
-      <Directory Id="INSTALLFOLDER" Name="Pencraft">
+      <Directory Id="INSTALLFOLDER" Name="Quill">
         <Component Id="MainExecutable" Guid="*">
-          <File Id="AppExe" Name="pencraft.exe" Source="$(var.ExePath)" KeyPath="yes" />
-          <!-- So `pencraft mcp` works for any AI client. Removed on uninstall. -->
+          <File Id="AppExe" Name="quill.exe" Source="$(var.ExePath)" KeyPath="yes" />
+          <!-- The same program under its old name, so a command line found through PATH keeps working. -->
+          <File Id="OldAppExe" Name="pencraft.exe" Source="$(var.ExePath)" /> <!-- Transition (old name): remove in the cleanup release. -->
+          <!-- So `quill mcp` works for any AI client. Removed on uninstall. -->
           <Environment
               Id="PathEntry"
               Name="PATH"
@@ -62,10 +65,10 @@
             Id="AppShortcut"
             Name="Quill"
             Description="Canvas design editor for .pen files"
-            Target="[INSTALLFOLDER]pencraft.exe" />
+            Target="[INSTALLFOLDER]quill.exe" />
         <RegistryValue
             Root="HKCU"
-            Key="Software\Pencraft"
+            Key="Software\Quill"
             Name="StartMenuShortcut"
             Type="integer"
             Value="1"

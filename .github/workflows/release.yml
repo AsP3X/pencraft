@@ -164,14 +164,14 @@ jobs:
           fi
           printf '%s' "$NOTARY_KEY" > "$RUNNER_TEMP/notary.p8"
           {
-            echo "PENCRAFT_SIGN_IDENTITY=$identity"
-            echo "PENCRAFT_NOTARY_KEY=$RUNNER_TEMP/notary.p8"
+            echo "QUILL_SIGN_IDENTITY=$identity"
+            echo "QUILL_NOTARY_KEY=$RUNNER_TEMP/notary.p8"
           } >> "$GITHUB_ENV"
 
       - name: Build the app and the disk image
         env:
-          PENCRAFT_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
-          PENCRAFT_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
+          QUILL_NOTARY_KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          QUILL_NOTARY_ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER }}
         run: ./installer/build-macos.sh
 
       - name: Throw the signing keychain away

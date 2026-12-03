@@ -4,9 +4,9 @@
 
 .DESCRIPTION
   Writes to app\target\installer:
-    pencraft-<version>-setup.exe   setup wizard (Inno Setup); the app's update card downloads this
-    pencraft-<version>-x64.msi     Windows Installer package (WiX)
-    pencraft-<version>-x64.exe     the plain program
+    quill-<version>-setup.exe   setup wizard (Inno Setup); the app's update card downloads this
+    quill-<version>-x64.msi     Windows Installer package (WiX)
+    quill-<version>-x64.exe     the plain program
 
   The version comes from app\Cargo.toml. An installer whose tool is missing is
   skipped with a note on how to get the tool; the script then exits with 1.
@@ -34,11 +34,11 @@ if ($manifest -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
     throw 'app\Cargo.toml has no version.'
 }
 $version = $Matches[1]
-$exe = Join-Path $app 'target\release\pencraft.exe'
+$exe = Join-Path $app 'target\release\quill.exe'
 $out = Join-Path $app 'target\installer'
 
 if (-not $SkipBuild) {
-    Write-Host "Building pencraft $version (release)"
+    Write-Host "Building quill $version (release)"
     Push-Location $app
     try {
         cargo build --release --locked
@@ -57,9 +57,9 @@ $missing = @()
 # ---- MSI
 $wix = Get-Command wix -ErrorAction SilentlyContinue
 if ($wix) {
-    $msi = Join-Path $out "pencraft-$version-x64.msi"
+    $msi = Join-Path $out "quill-$version-x64.msi"
     Write-Host "Building $msi"
-    & $wix.Source build (Join-Path $PSScriptRoot 'pencraft.wxs') `
+    & $wix.Source build (Join-Path $PSScriptRoot 'quill.wxs') `
         -arch x64 -pdbtype none -b $PSScriptRoot -d "Version=$version" -d "ExePath=$exe" -o $msi
     if ($LASTEXITCODE -ne 0) { throw 'wix build failed.' }
 } else {
@@ -78,14 +78,14 @@ if (-not $iscc) {
 if ($iscc) {
     Write-Host "Building the setup wizard with $iscc"
     # The name must end in -setup.exe: app\src\update.rs looks for that.
-    & $iscc /Qp "/DAppVersion=$version" "/DExePath=$exe" "/O$out" (Join-Path $PSScriptRoot 'pencraft.iss')
+    & $iscc /Qp "/DAppVersion=$version" "/DExePath=$exe" "/O$out" (Join-Path $PSScriptRoot 'quill.iss')
     if ($LASTEXITCODE -ne 0) { throw 'ISCC failed.' }
 } else {
     $missing += 'setup.exe skipped: Inno Setup is not installed. Get it with: winget install JRSoftware.InnoSetup'
 }
 
 # ---- the plain program, for people who want no installer
-Copy-Item $exe (Join-Path $out "pencraft-$version-x64.exe") -Force
+Copy-Item $exe (Join-Path $out "quill-$version-x64.exe") -Force
 
 Write-Host ''
 Get-ChildItem $out -File | ForEach-Object {

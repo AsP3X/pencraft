@@ -1,30 +1,32 @@
 ; Setup wizard for Quill. Built with Inno Setup 6.3 or newer:
 ;
-;   ISCC /DAppVersion=0.2.0 /DExePath=..\app\target\release\pencraft.exe installer\pencraft.iss
+;   ISCC /DAppVersion=0.5.0 /DExePath=..\app\target\release\quill.exe installer\quill.iss
 ;
 ; installer\build.ps1 does this with the version from app\Cargo.toml.
 ;
 ; The wizard asks whether to install for this user only (no administrator
 ; rights needed) or for everyone. It adds a Start menu entry, optionally a
 ; desktop icon, optionally opens .quill and .pen files with Quill, and optionally
-; puts the folder on PATH so AI clients can run `pencraft mcp`.
+; puts the folder on PATH so AI clients can run `quill mcp`.
 ; The AppId must never change: it is how an update finds the old install.
-; The app was called Pencraft before: the program, the folder it is installed
-; in and the registry names keep that name, so an update lands on the old
-; install; only what people read says Quill.
+; The app had another name before. An update finds the old install by its
+; AppId, installs into the Quill folder and removes the old folder, the old
+; PATH entry, the old registry names and the old shortcuts. Those lines are
+; marked as transition code.
 
 #define AppName "Quill"
-; The folder under Program Files. Not the app's name: see above.
-#define AppFolder "Pencraft"
+#define AppFolder "Quill"
 ; The name the shortcuts had before the app was renamed; an update removes them.
-#define OldName "Pencraft"
-#define AppExe "pencraft.exe"
+#define OldName "Pencraft" // Transition (old name): remove in the cleanup release.
+; The program under its old name too, so a command line found through PATH keeps working.
+#define OldExe "pencraft.exe" // Transition (old name): remove in the cleanup release.
+#define AppExe "quill.exe"
 #define Publisher "Quill"
 #ifndef AppVersion
   #define AppVersion "0.0.0"
 #endif
 #ifndef ExePath
-  #define ExePath "..\app\target\release\pencraft.exe"
+  #define ExePath "..\app\target\release\quill.exe"
 #endif
 
 [Setup]
@@ -34,21 +36,22 @@ AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#Publisher}
 DefaultDirName={autopf}\{#AppFolder}
-; An update installs where the app already is, whatever the default says.
-UsePreviousAppDir=yes
+; An update installs into the default folder, not where the app was: that is
+; what moves an install of the old name into Quill.
+UsePreviousAppDir=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\app\target\installer
-OutputBaseFilename=pencraft-{#AppVersion}-setup
+OutputBaseFilename=quill-{#AppVersion}-setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-; The icon of the setup program itself. pencraft.exe carries the same one
+; The icon of the setup program itself. quill.exe carries the same one
 ; (app\build.rs), which is what the shortcuts and design files show.
-SetupIconFile=pencraft.ico
+SetupIconFile=quill.ico
 ChangesEnvironment=yes
 ChangesAssociations=yes
 ; A running Quill is closed before its file is replaced, and started again.
@@ -60,18 +63,21 @@ UninstallDisplayIcon={app}\{#AppExe}
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "associate"; Description: "Open .quill, .pen and .pencraft files with {#AppName}"
-Name: "addtopath"; Description: "Add to PATH, so AI clients can run pencraft mcp"
+Name: "associate"; Description: "Open .quill and .pen files with {#AppName}"
+Name: "addtopath"; Description: "Add to PATH, so AI clients can run quill mcp"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [InstallDelete]
-; The shortcuts an install made while the app was called Pencraft; the ones
-; under [Icons] take their place, so only "Quill" is left after an update.
+; The shortcuts an install made under the old name; the ones under [Icons]
+; take their place, so only "Quill" is left after an update.
 Type: files; Name: "{autoprograms}\{#OldName}.lnk"
 Type: files; Name: "{autodesktop}\{#OldName}.lnk"
+; Transition: the folder of the old install, with the program and uninstaller in it.
+Type: filesandordirs; Name: "{autopf}\{#OldName}"
 
 [Files]
 Source: "{#ExePath}"; DestDir: "{app}"; DestName: "{#AppExe}"; Flags: ignoreversion
+Source: "{#ExePath}"; DestDir: "{app}"; DestName: "{#OldExe}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "Canvas design editor for .quill and .pen files"
@@ -79,16 +85,21 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 
 [Registry]
 ; HKA is the machine's registry for an install for everyone, the user's own otherwise.
-Root: HKA; Subkey: "Software\Classes\.pen\OpenWithProgids"; ValueType: string; ValueName: "Pencraft.Design"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
-Root: HKA; Subkey: "Software\Classes\.pencraft\OpenWithProgids"; ValueType: string; ValueName: "Pencraft.Design"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
-Root: HKA; Subkey: "Software\Classes\.quill\OpenWithProgids"; ValueType: string; ValueName: "Pencraft.Design"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\.pen\OpenWithProgids"; ValueType: string; ValueName: "Quill.Design"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\.quill\OpenWithProgids"; ValueType: string; ValueName: "Quill.Design"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
 ; .quill is Quill's own ending, so Quill is what opens it: without this the Explorer shows such a file with a
-; blank sheet for an icon and asks what to open it with. .pen and .pencraft are only offered ("Open with"),
-; because .pen belongs to other programs too.
-Root: HKA; Subkey: "Software\Classes\.quill"; ValueType: string; ValueName: ""; ValueData: "Pencraft.Design"; Flags: uninsdeletevalue; Tasks: associate
-Root: HKA; Subkey: "Software\Classes\Pencraft.Design"; ValueType: string; ValueName: ""; ValueData: "Quill design"; Flags: uninsdeletekey; Tasks: associate
-Root: HKA; Subkey: "Software\Classes\Pencraft.Design\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExe},0"; Tasks: associate
-Root: HKA; Subkey: "Software\Classes\Pencraft.Design\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: associate
+; blank sheet for an icon and asks what to open it with. .pen is only offered ("Open with"), because it
+; belongs to other programs too.
+Root: HKA; Subkey: "Software\Classes\.quill"; ValueType: string; ValueName: ""; ValueData: "Quill.Design"; Flags: uninsdeletevalue; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\Quill.Design"; ValueType: string; ValueName: ""; ValueData: "Quill design"; Flags: uninsdeletekey; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\Quill.Design\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExe},0"; Tasks: associate
+Root: HKA; Subkey: "Software\Classes\Quill.Design\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: associate
+; Transition: what an install of the old name left behind: its file type values and its registry key.
+Root: HKA; Subkey: "Software\Classes\.pen\OpenWithProgids"; ValueType: none; ValueName: "{#OldName}.Design"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\.{#OldName}\OpenWithProgids"; ValueType: none; ValueName: "{#OldName}.Design"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\.quill\OpenWithProgids"; ValueType: none; ValueName: "{#OldName}.Design"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\{#OldName}.Design"; ValueType: none; Flags: deletekey
+Root: HKCU; Subkey: "Software\{#OldName}"; ValueType: none; Flags: deletekey
 
 [Run]
 Filename: "{app}\{#AppExe}"; Description: "Start {#AppName}"; Flags: nowait postinstall skipifsilent
@@ -222,7 +233,11 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssPostInstall) and WizardIsTaskSelected('addtopath') then
+  begin
     AddToPath(ExpandConstant('{app}'));
+    // The old folder is gone by now (see [InstallDelete]): take it out of PATH.
+    RemoveFromPath(ExpandConstant('{autopf}\{#OldName}')); // Transition (old name): remove in the cleanup release.
+  end;
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
