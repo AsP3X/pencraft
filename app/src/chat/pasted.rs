@@ -1,6 +1,6 @@
 //! Pictures pasted into the message box: kept as files, and shown small where they stand in the text.
 // Human: a screenshot or a copied picture pasted into the message becomes a chip in the sentence, with a tiny
-// preview of it. The picture is kept as a PNG file under `~/.pencraft/chats/pictures`, so a message of an
+// preview of it. The picture is kept as a PNG file under `~/.quill/chats/pictures`, so a message of an
 // earlier day still shows it when its design is opened again.
 // Agent: READS and WRITES files in the window's thread; a screenshot takes a few dozen milliseconds to pack.
 
@@ -27,7 +27,7 @@ fn folder() -> PathBuf {
         return std::env::temp_dir().join(format!("pencraft-pasted-test-{}", std::process::id()));
     }
     let chats =
-        crate::imagery::store::home().map_or_else(|| std::env::temp_dir().join("pencraft-chats"), |home| home.join(".pencraft").join("chats"));
+        crate::link::own_folder().map_or_else(|| std::env::temp_dir().join("quill-chats"), |folder| folder.join("chats"));
     chats.join("pictures")
 }
 

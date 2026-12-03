@@ -60,7 +60,7 @@ pub fn home() -> Option<PathBuf> {
 /// The folder the pictures of documents that have no file yet are kept in, under the home folder `home`.
 #[must_use]
 pub fn waiting(home: &Path) -> PathBuf {
-    home.join(".pencraft").join(FOLDER)
+    crate::link::folder_in(home).join(FOLDER)
 }
 
 /// Copies the picture file `file` into `images/` beside the document `document`, with its credit, and gives the
@@ -343,7 +343,7 @@ mod tests {
     fn a_document_without_a_file_gets_a_full_path_under_the_home_folder() {
         let home = folder("home");
         let saved = save(None, Some(&home), &png(1, 1), "x", &json!({})).unwrap();
-        assert_eq!(saved.path.parent().unwrap(), home.join(".pencraft").join("images"));
+        assert_eq!(saved.path.parent().unwrap(), crate::link::folder_in(&home).join("images"));
         assert_eq!(saved.url, saved.path.to_string_lossy().replace('\\', "/"));
         assert!(Path::new(&saved.url).is_absolute());
         std::fs::remove_dir_all(&home).unwrap();

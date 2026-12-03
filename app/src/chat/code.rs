@@ -125,7 +125,7 @@ impl RunFile {
     ///
     /// # Errors
     /// When there is no home folder, or the file can't be made or written.
-    // Agent: WRITES `~/.pencraft/<kind>-<pid>-<chat>-<n>.<ending>`, made new (never through a file that was
+    // Agent: WRITES `~/.quill/<kind>-<pid>-<chat>-<n>.<ending>`, made new (never through a file that was
     // there) with mode 0600 on Unix; a number of its own per run, so a run winding down never deletes the next
     // one's.
     fn write(kind: &str, ending: &str, chat: u64, content: &[u8]) -> std::io::Result<RunFile> {
@@ -579,7 +579,7 @@ mod tests {
             server: None,
             chat: 3,
         };
-        let command = claude(&job, Path::new("/home/me/.pencraft/mcp.json"));
+        let command = claude(&job, Path::new("/home/me/.quill/mcp.json"));
         let args: Vec<String> = command.get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         let after = |flag: &str| args.iter().position(|a| a == flag).and_then(|at| args.get(at + 1)).cloned();
         assert_eq!(
@@ -592,7 +592,7 @@ mod tests {
         let picture = [json!({ "type": "image", "source": { "type": "base64", "media_type": "image/png", "data": "Zm9v" } })];
         let seen = Job { pictures: &picture, ..job };
         let with: Vec<String> =
-            claude(&seen, Path::new("/home/me/.pencraft/mcp.json")).get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+            claude(&seen, Path::new("/home/me/.quill/mcp.json")).get_args().map(|a| a.to_string_lossy().into_owned()).collect();
         assert_eq!(with.iter().position(|a| a == "--input-format").and_then(|at| with.get(at + 1)).map(String::as_str), Some("stream-json"));
         let line: Value = serde_json::from_str(input(&seen).trim_end()).unwrap();
         assert_eq!(
@@ -601,7 +601,7 @@ mod tests {
         );
         // The secret isn't on the command line: the settings are in a file, which only the user can read and
         // which goes when the run is over.
-        assert_eq!(after("--mcp-config").as_deref(), Some("/home/me/.pencraft/mcp.json"));
+        assert_eq!(after("--mcp-config").as_deref(), Some("/home/me/.quill/mcp.json"));
         assert!(!args.iter().any(|arg| arg.contains("s3cret")));
         let servers = servers(&job, 4242, "s3cret");
         assert_eq!(servers["mcpServers"]["pencraft"]["url"], "http://127.0.0.1:4242/mcp?chat=3");

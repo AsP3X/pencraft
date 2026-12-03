@@ -2252,9 +2252,9 @@ mod tests {
         assert_eq!(lasting_url(&saved, Some(folder), Some(Path::new(r"C:\e"))), "C:/d/images/a.png");
         assert_eq!(lasting_url(&saved, Some(folder), None), "C:/d/images/a.png");
         // A picture for a document without a file has its full path already.
-        let home = Saved { url: "/home/me/.pencraft/images/a.png".to_owned(), path: PathBuf::from("/home/me/.pencraft/images/a.png"), ..saved };
-        assert_eq!(lasting_url(&home, None, Some(folder)), "/home/me/.pencraft/images/a.png");
-        assert_eq!(lasting_url(&home, None, None), "/home/me/.pencraft/images/a.png");
+        let home = Saved { url: "/home/me/.quill/images/a.png".to_owned(), path: PathBuf::from("/home/me/.quill/images/a.png"), ..saved };
+        assert_eq!(lasting_url(&home, None, Some(folder)), "/home/me/.quill/images/a.png");
+        assert_eq!(lasting_url(&home, None, None), "/home/me/.quill/images/a.png");
     }
 
     #[test]

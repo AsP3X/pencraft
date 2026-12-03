@@ -1,7 +1,7 @@
 //! Crash recovery: documents with unsaved changes are written beside the user's files while they are worked
 //! on, and offered again at the next start when the app didn't close properly.
 // Human: a crash, a power cut or a forced quit must not cost the work since the last save. Every few seconds
-// the documents that have changes are written to a folder of this run under `~/.pencraft/recovery`. A run that
+// the documents that have changes are written to a folder of this run under `~/.quill/recovery`. A run that
 // ends properly takes its folder with it; one that doesn't leaves it, and the next start finds it.
 // Agent: the files are written and removed by one thread of this module's own, in the order asked for, so a
 // document saved right after it was written for recovery never leaves a stale copy. The window's thread only
@@ -37,7 +37,7 @@ fn root() -> PathBuf {
     if cfg!(test) {
         return std::env::temp_dir().join(format!("pencraft-recovery-test-{}", std::process::id()));
     }
-    crate::imagery::store::home().map_or_else(|| std::env::temp_dir().join("pencraft-recovery"), |home| home.join(".pencraft").join("recovery"))
+    crate::link::own_folder().map_or_else(|| std::env::temp_dir().join("quill-recovery"), |folder| folder.join("recovery"))
 }
 
 /// What the writing thread is asked to do.
@@ -80,7 +80,7 @@ impl Keeper {
     ///
     /// # Errors
     /// A sentence when the folder can't be made or the thread can't be started.
-    // Agent: WRITES a folder under `~/.pencraft/recovery` and holds a lock on a file in it for as long as it lives.
+    // Agent: WRITES a folder under `~/.quill/recovery` and holds a lock on a file in it for as long as it lives.
     pub fn start() -> Result<Keeper, String> {
         Keeper::start_in(&root())
     }

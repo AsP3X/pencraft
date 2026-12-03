@@ -144,7 +144,7 @@ impl Work {
     ///
     /// # Errors
     /// A sentence when the folder can't be made.
-    // Agent: WRITES a folder under `~/.pencraft/open` (the system's temporary folder without a home folder).
+    // Agent: WRITES a folder under `~/.quill/open` (the system's temporary folder without a home folder).
     pub fn fresh() -> Result<Work, String> {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let folder = root().join(format!("{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
@@ -191,7 +191,7 @@ fn root() -> PathBuf {
     if cfg!(test) {
         return std::env::temp_dir().join(format!("pencraft-open-test-{}", std::process::id()));
     }
-    crate::imagery::store::home().map_or_else(|| std::env::temp_dir().join("pencraft-open"), |home| home.join(".pencraft").join("open"))
+    crate::link::own_folder().map_or_else(|| std::env::temp_dir().join("quill-open"), |folder| folder.join("open"))
 }
 
 /// Removes the working folders no running Quill holds.

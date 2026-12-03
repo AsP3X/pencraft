@@ -125,7 +125,7 @@ fn bundle_of(program: &Path) -> Option<PathBuf> {
 
 /// Whether something can be put into a folder, found out by doing it.
 fn writable(folder: &Path) -> bool {
-    let probe = folder.join(format!(".pencraft-update-{}", std::process::id()));
+    let probe = folder.join(format!(".quill-update-{}", std::process::id()));
     let made = std::fs::create_dir(&probe).is_ok();
     if made {
         let _ = std::fs::remove_dir(&probe);
@@ -451,7 +451,7 @@ pub fn fetch(files: &Files, place: &Place, progress: &Progress) -> Result<Prepar
         None if checks_signatures() => return Err("The release's checksums are not signed, so the update was not installed.".to_owned()),
         _ => None,
     };
-    let folder = std::env::temp_dir().join("pencraft-update");
+    let folder = std::env::temp_dir().join("quill-update");
     std::fs::create_dir_all(&folder).map_err(|error| format!("No folder to download into: {error}"))?;
     let to = folder.join(match place {
         Place::Setup => "pencraft-setup.exe",

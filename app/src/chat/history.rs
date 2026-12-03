@@ -1,6 +1,6 @@
 //! What was said in the chats, kept from one run to the next: every conversation in a file of its own.
 // Human: a design is worked on over days; the conversation about it belongs to it. What the user and the
-// assistant said is kept under `~/.pencraft/chats` and is back in the chat panel when the design is opened
+// assistant said is kept under `~/.quill/chats` and is back in the chat panel when the design is opened
 // again. The assistant is told the last of it again, as any engine is that wasn't there (`Chat::retold`).
 // The design's own file is not touched.
 // Human: there used to be one file per design, and a new chat wrote over it: the conversation before was
@@ -8,7 +8,7 @@
 // it was last added to, and the document it was about, and the History view lists them. The newest
 // [`MOST_CHATS`] are kept. The files of before (named by a number made from the design's path, without a
 // title or a date) are read as they are: their title is their first message, their date the file's.
-// Agent: READS and WRITES small files under `~/.pencraft/chats`; fast enough for the window's thread.
+// Agent: READS and WRITES small files under `~/.quill/chats`; fast enough for the window's thread.
 
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -55,7 +55,7 @@ fn root() -> PathBuf {
     if cfg!(test) {
         return std::env::temp_dir().join(format!("pencraft-chats-test-{}", std::process::id()));
     }
-    crate::imagery::store::home().map_or_else(|| std::env::temp_dir().join("pencraft-chats"), |home| home.join(".pencraft").join("chats"))
+    crate::link::own_folder().map_or_else(|| std::env::temp_dir().join("quill-chats"), |folder| folder.join("chats"))
 }
 
 /// Now, in seconds since 1970.

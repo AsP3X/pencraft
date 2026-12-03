@@ -1915,7 +1915,7 @@ fn mcp_page(ui: &mut Ui, prefs: &Prefs, facts: &Facts<'_>, client: &mut String, 
             });
         };
         copied(rows, "Address", None, format!("http://127.0.0.1:{port}/mcp"));
-        copied(rows, "Secret", Some("An app that uses the address shows the secret from this file."), "~/.pencraft/agent.json".to_owned());
+        copied(rows, "Secret", Some("An app that uses the address shows the secret from this file."), "~/.quill/agent.json".to_owned());
     });
 
     heading(ui, "Connect an AI app", palette);

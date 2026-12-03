@@ -90,16 +90,23 @@ pub struct Server {
     pub off: Arc<Mutex<Vec<String>>>,
 }
 
-/// Where the server's address and secret are written: `~/.pencraft/agent.json`.
+/// Where the server's address and secret are written: `~/.quill/agent.json`.
 fn info_file() -> Option<PathBuf> {
     Some(own_folder()?.join("agent.json"))
 }
 
-/// Quill's folder in the user's home (`~/.pencraft`), which only the user can write into; `None` without a home.
+/// Quill's folder in the user's home (`~/.quill`), which only the user can write into; `None` without a home.
+/// While only the folder of older versions exists (it couldn't be moved yet), that one.
 #[must_use]
 pub fn own_folder() -> Option<PathBuf> {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".pencraft"))
+    Some(folder_in(Path::new(&home)))
+}
+
+/// Quill's folder under the home folder `home`: `.quill`, or the older folder while only that one exists.
+#[must_use]
+pub fn folder_in(home: &Path) -> PathBuf {
+    crate::legacy::pick(home.join(crate::legacy::NEW_FOLDER), home.join(crate::legacy::OLD_FOLDER))
 }
 
 /// A secret for this run, made from the operating system's randomness.
@@ -458,7 +465,7 @@ fn serve(stream: TcpStream, shared: &Shared, seat: &Place, pace: Pace) {
             return refuse(&mut out, &mut reader, "403 Forbidden", "requests from web pages are refused");
         }
         if head.authorization.as_deref() != Some(secret.as_str()) {
-            return refuse(&mut out, &mut reader, "401 Unauthorized", "the secret from ~/.pencraft/agent.json is missing or wrong");
+            return refuse(&mut out, &mut reader, "401 Unauthorized", "the secret from ~/.quill/agent.json is missing or wrong");
         }
         if head.length > MOST_BYTES {
             return refuse(&mut out, &mut reader, "413 Content Too Large", "a message may be 32 MB at most");

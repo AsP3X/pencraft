@@ -174,7 +174,7 @@ fn file() -> Option<PathBuf> {
     if cfg!(test) {
         return None;
     }
-    crate::imagery::store::home().map(|home| home.join(".pencraft").join("prices.json"))
+    crate::link::own_folder().map(|folder| folder.join("prices.json"))
 }
 
 /// Whether the list kept in `file` is missing or older than a day.
@@ -205,7 +205,7 @@ fn fetch() -> Result<String, String> {
 /// The price list as it is kept, and, when `look` says so and the kept one is a day old, a fetch of a new one
 /// that replaces it once it is there.
 // Human: a failed fetch keeps the old list and is tried again the next time the app starts.
-// Agent: READS a small file; SPAWNS a thread that fetches and WRITES `~/.pencraft/prices.json`.
+// Agent: READS a small file; SPAWNS a thread that fetches and WRITES `~/.quill/prices.json`.
 #[must_use]
 pub fn start(look: bool) -> Arc<Mutex<Catalogue>> {
     let file = file();
