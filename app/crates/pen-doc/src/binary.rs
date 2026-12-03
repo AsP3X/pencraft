@@ -75,7 +75,9 @@ pub fn write(doc: &Document) -> Result<Vec<u8>, BinaryError> {
 /// # Errors
 /// When the bytes aren't this encoding, are cut off or damaged, or don't hold a document.
 pub fn read(bytes: &[u8]) -> Result<Document, BinaryError> {
-    serde_json::from_value(read_value(bytes)?).map_err(|error| BinaryError(error.to_string()))
+    let mut doc: Document = serde_json::from_value(read_value(bytes)?).map_err(|error| BinaryError(error.to_string()))?;
+    crate::stamp::settle(&mut doc);
+    Ok(doc)
 }
 
 /// Writes any JSON value as binary.
@@ -337,7 +339,7 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    const DESIGN: &str = r##"{"version":"2.22","pencraft":{"format":1,"features":["mask"]},"children":[
+    const DESIGN: &str = r##"{"version":"2.22","quill":{"format":1,"features":["mask"]},"children":[
         {"type":"frame","id":"a","x":0,"y":-12,"width":267.8010819142764,"height":40,"clip":true,"children":[
             {"type":"path","id":"b","rotation":-45,"stroke":"#ff8302ff","geometry":"M7 0l0 14",
              "futureProperty":{"kept":true,"ratio":1.0,"whole":1,"list":[1,-2,3.5,"x",null,false,[]],

@@ -910,7 +910,7 @@ pub fn edit_staged(editor: &mut Editor, args: &Value, after: &mut dyn FnMut(&Edi
 #[must_use]
 pub fn changed_layers(before: &pen_doc::Document, now: &pen_doc::Document, args: &Value, results: &[Value]) -> Option<Vec<Option<String>>> {
     let shared = |doc: &pen_doc::Document| {
-        (doc.version.clone(), doc.pencraft.clone(), doc.themes.clone(), doc.imports.clone(), doc.variables.clone(), doc.extra.clone())
+        (doc.version.clone(), doc.quill.clone(), doc.themes.clone(), doc.imports.clone(), doc.variables.clone(), doc.extra.clone())
     };
     let operations = args.get("operations").and_then(Value::as_array)?;
     if operations.len() != results.len() || shared(before) != shared(now) {

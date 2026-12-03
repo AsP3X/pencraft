@@ -19,7 +19,10 @@ pub struct Document {
     pub version: String,
     /// Quill's own mark: its format number and the features only it draws ([`crate::stamp`]), kept whole.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub pencraft: Option<Value>,
+    pub quill: Option<Value>,
+    /// Whether the file was read with the old key; the stamp was moved to `quill` ([`crate::stamp::settle`]).
+    #[serde(skip)]
+    pub old_stamp: bool,
     /// Top-level nodes, back to front.
     #[serde(default)]
     pub children: Vec<Node>,
@@ -41,7 +44,8 @@ impl Default for Document {
     fn default() -> Self {
         Document {
             version: SCHEMA_VERSION.to_owned(),
-            pencraft: None,
+            quill: None,
+            old_stamp: false,
             children: Vec::new(),
             themes: None,
             imports: None,

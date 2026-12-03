@@ -1,4 +1,4 @@
-//! Quill's own mark in a document: the `pencraft` key.
+//! Quill's own mark in a document: the `quill` key.
 //!
 //! A `.pen` file carries the schema version of the program the format comes from, which says nothing about
 //! what Quill added to it. The stamp says that: `format`, the number of Quill's own format, and
@@ -14,6 +14,9 @@ use crate::model::Document;
 /// The number of Quill's own format this version writes. It goes up when a document can hold something an
 /// older Quill would draw wrongly or not at all.
 pub const FORMAT: u64 = 1;
+
+/// The key older versions stamped documents with.
+pub const OLD_KEY: &str = "pencraft"; // Transition (old name): remove in the cleanup release.
 
 /// Something a document can hold that only Quill draws.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -115,15 +118,28 @@ fn look(value: &Value, found: &mut BTreeSet<Feature>) {
     }
 }
 
+/// Moves a stamp under the old key to `quill`, once the document is read.
+// Human: if the document has both keys, the one under `quill` wins and the old one is dropped. `old_stamp`
+// says the file had the old key, so it is written anew on the next save.
+pub fn settle(doc: &mut Document) {
+    // Transition (old name): remove in the cleanup release.
+    if let Some(old) = doc.extra.remove(OLD_KEY) {
+        if doc.quill.is_none() {
+            doc.quill = Some(old);
+        }
+        doc.old_stamp = true;
+    }
+}
+
 /// The names the stamp of `doc` lists.
 fn listed(doc: &Document) -> Vec<&str> {
-    let list = doc.pencraft.as_ref().and_then(|stamp| stamp.get("features")).and_then(Value::as_array);
+    let list = doc.quill.as_ref().and_then(|stamp| stamp.get("features")).and_then(Value::as_array);
     list.map(|list| list.iter().filter_map(Value::as_str).collect()).unwrap_or_default()
 }
 
 /// The format number the stamp of `doc` says, if it has one.
 fn format_of(doc: &Document) -> Option<u64> {
-    doc.pencraft.as_ref().and_then(|stamp| stamp.get("format")).and_then(Value::as_u64)
+    doc.quill.as_ref().and_then(|stamp| stamp.get("format")).and_then(Value::as_u64)
 }
 
 /// What the stamp of `doc` says that this version doesn't know: a higher format number, or features without a
@@ -148,10 +164,10 @@ pub fn apply(doc: &mut Document) {
     if !names.is_empty() {
         stamp.insert("features".to_owned(), Value::from(names.into_iter().collect::<Vec<_>>()));
     }
-    if let Some(Value::Object(old)) = doc.pencraft.take() {
+    if let Some(Value::Object(old)) = doc.quill.take() {
         stamp.extend(old.into_iter().filter(|(key, _)| key != "format" && key != "features"));
     }
-    doc.pencraft = Some(Value::Object(stamp));
+    doc.quill = Some(Value::Object(stamp));
 }
 
 #[cfg(test)]
@@ -185,29 +201,76 @@ mod tests {
         let mut doc = read(r#"{"version":"2.22","children":[{"type":"connector","id":"w"},{"type":"rectangle","id":"m","mask":true}]}"#).unwrap();
         apply(&mut doc);
         let written = write(&doc).unwrap();
-        assert!(written.starts_with("{\n  \"version\": \"2.22\",\n  \"pencraft\": {\n    \"format\": 1,\n    \"features\": [\n      \"connector\",\n      \"mask\"\n    ]\n  },\n  \"children\""));
+        assert!(written.starts_with("{\n  \"version\": \"2.22\",\n  \"quill\": {\n    \"format\": 1,\n    \"features\": [\n      \"connector\",\n      \"mask\"\n    ]\n  },\n  \"children\""));
         let mut again = read(&written).unwrap();
         assert_eq!(newer(&again), None);
         apply(&mut again);
         assert_eq!(write(&again).unwrap(), written);
         let mut plain = read(r#"{"version":"2.22","children":[]}"#).unwrap();
         apply(&mut plain);
-        assert_eq!(write(&plain).unwrap(), "{\n  \"version\": \"2.22\",\n  \"pencraft\": {\n    \"format\": 1\n  },\n  \"children\": []\n}");
+        assert_eq!(write(&plain).unwrap(), "{\n  \"version\": \"2.22\",\n  \"quill\": {\n    \"format\": 1\n  },\n  \"children\": []\n}");
     }
 
     #[test]
     fn what_a_newer_quill_wrote_is_told_and_kept() {
-        let text = r#"{"version":"2.30","pencraft":{"format":3,"features":["hologram","mask"],"by":"9.0"},"children":[]}"#;
+        let text = r#"{"version":"2.30","quill":{"format":3,"features":["hologram","mask"],"by":"9.0"},"children":[]}"#;
         let mut doc = read(text).unwrap();
         assert_eq!(newer(&doc), Some(Newer { format: Some(3), features: vec!["hologram".to_owned()] }));
         apply(&mut doc);
         // The mask is gone from the layers, so it leaves the list; the unknown name, the number and the key stay.
-        assert_eq!(doc.pencraft, Some(serde_json::json!({ "format": 3, "features": ["hologram"], "by": "9.0" })));
+        assert_eq!(doc.quill, Some(serde_json::json!({ "format": 3, "features": ["hologram"], "by": "9.0" })));
         // A stamp that isn't an object is replaced, not a reason to refuse the file.
-        let mut odd = read(r#"{"version":"2.22","pencraft":"yes","children":[]}"#).unwrap();
+        let mut odd = read(r#"{"version":"2.22","quill":"yes","children":[]}"#).unwrap();
         assert_eq!(newer(&odd), None);
         apply(&mut odd);
-        assert_eq!(doc.pencraft.as_ref().map(Value::is_object), Some(true));
-        assert_eq!(odd.pencraft, Some(serde_json::json!({ "format": 1 })));
+        assert_eq!(doc.quill.as_ref().map(Value::is_object), Some(true));
+        assert_eq!(odd.quill, Some(serde_json::json!({ "format": 1 })));
+    }
+
+    fn with_old_key(stamp: &str) -> String {
+        format!(r#"{{"version":"2.22","{OLD_KEY}":{stamp},"children":[]}}"#)
+    }
+
+    #[test]
+    fn old_key_is_read_as_the_stamp() {
+        let doc = read(&with_old_key(r#"{"format":1,"features":["mask"]}"#)).unwrap();
+        assert!(doc.quill.is_some() && doc.old_stamp);
+        assert!(newer(&doc).is_none());
+    }
+
+    #[test]
+    fn written_stamp_uses_new_key_only() {
+        let mut doc = read(&with_old_key(r#"{"format":1}"#)).unwrap();
+        apply(&mut doc);
+        let written = write(&doc).unwrap();
+        assert!(written.contains("\"quill\": {") && !written.contains(OLD_KEY), "{written}");
+    }
+
+    #[test]
+    fn both_keys_new_one_wins() {
+        let text = format!(r#"{{"version":"2.22","quill":{{"format":1}},"{OLD_KEY}":{{"format":9}},"children":[]}}"#);
+        let doc = read(&text).unwrap();
+        assert_eq!(format_of(&doc), Some(1));
+        assert!(doc.old_stamp);
+        assert!(!write(&doc).unwrap().contains(OLD_KEY));
+    }
+
+    #[test]
+    fn newer_format_under_old_key_is_still_noticed() {
+        let doc = read(&with_old_key(r#"{"format":3}"#)).unwrap();
+        assert_eq!(newer(&doc).unwrap().format, Some(3));
+    }
+
+    #[test]
+    fn old_key_goes_through_binary_and_comes_out_new() {
+        let mut doc = read(&with_old_key(r#"{"format":1,"features":["mask"]}"#)).unwrap();
+        apply(&mut doc);
+        let back = crate::binary::read(&crate::binary::write(&doc).unwrap()).unwrap();
+        assert!(back.quill.is_some() && !back.old_stamp && !back.extra.contains_key(OLD_KEY));
+        // A binary file that still has the old key is settled too.
+        let value: Value = serde_json::from_str(&with_old_key(r#"{"format":3}"#)).unwrap();
+        let old = crate::binary::read(&crate::binary::write_value(&value).unwrap()).unwrap();
+        assert!(old.old_stamp && newer(&old).unwrap().format == Some(3));
+        assert!(!write(&old).unwrap().contains(OLD_KEY));
     }
 }

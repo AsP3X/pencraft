@@ -1705,7 +1705,7 @@ mod tests {
         assert_eq!(names, ["", "fx/glow.glsl", "images/a.png", "images/far.png", "images/credits.json"]);
         let written = pen_doc::write(&pen_doc::binary::read(&files[0].bytes).unwrap()).unwrap();
         assert!(written.contains("\"./images/far.png\"") && !written.contains(&far), "{written}");
-        assert!(written.contains("\"pencraft\": {\n    \"format\": 1,\n    \"features\": [\n      \"mask\"\n    ]"), "{written}");
+        assert!(written.contains("\"quill\": {\n    \"format\": 1,\n    \"features\": [\n      \"mask\"\n    ]"), "{written}");
         assert!(!folder.join("site.pen").exists() && outside.join("far.png").is_file());
         let unpacked = editor.folder().unwrap().to_path_buf();
         editor.close();
@@ -1737,7 +1737,7 @@ mod tests {
         let credits = std::fs::read_to_string(back.join("images/credits.json")).unwrap();
         assert!(credits.contains("a.png"), "{credits}");
         let plain = std::fs::read_to_string(back.join("back.pen")).unwrap();
-        assert!(plain.starts_with("{\n  \"version\": \"2.22\",\n  \"pencraft\": {") && plain.contains("\"./images/far.png\""), "{plain}");
+        assert!(plain.starts_with("{\n  \"version\": \"2.22\",\n  \"quill\": {") && plain.contains("\"./images/far.png\""), "{plain}");
         // Exported there again, the files that are there are used and nothing is said.
         assert_eq!(export_pen(&editor, &back.join("back.pen"), None).unwrap().len(), 1);
         assert_eq!(std::fs::read_dir(back.join("images")).unwrap().count(), 3, "two pictures and the credits");
@@ -1769,7 +1769,7 @@ mod tests {
     fn a_file_a_newer_quill_wrote_opens_with_a_sentence() {
         let folder = empty("newer");
         let file = folder.join("new.pen");
-        std::fs::write(&file, r#"{"version":"2.40","pencraft":{"format":4,"features":["hologram","mask"]},"children":[]}"#).unwrap();
+        std::fs::write(&file, r#"{"version":"2.40","quill":{"format":4,"features":["hologram","mask"]},"children":[]}"#).unwrap();
         let (editor, newer) = Editor::open(&file, 7).unwrap();
         assert!(newer.is_some_and(|said| said.contains("A newer Quill") && said.contains("(hologram)")));
         assert!(!editor.bundled() && editor.folder() == Some(folder.as_path()));

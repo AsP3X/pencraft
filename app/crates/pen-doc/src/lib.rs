@@ -49,7 +49,9 @@ impl std::error::Error for ReadError {
 /// # Errors
 /// [`ReadError`] when the text isn't JSON or lacks `version`; unknown properties are kept, not refused.
 pub fn read(text: &str) -> Result<Document, ReadError> {
-    serde_json::from_str(text).map_err(|source| ReadError { source })
+    let mut doc: Document = serde_json::from_str(text).map_err(|source| ReadError { source })?;
+    stamp::settle(&mut doc);
+    Ok(doc)
 }
 
 /// Writes a document as JSON with two-space indents and no trailing newline.

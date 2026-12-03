@@ -218,24 +218,27 @@ impl Kept {
     pub fn sharing(doc: &Document, with: Option<&Kept>) -> Kept {
         // Human: named field by field, so a field the document gets later can't be left out without the
         // compiler saying so.
-        let Document { version, pencraft, children, themes, imports, variables, extra } = doc;
+        let Document { version, quill, old_stamp, children, themes, imports, variables, extra } = doc;
         let same_rest = |held: &&Kept| {
             let Document {
                 version: was_version,
-                pencraft: was_pencraft,
+                quill: was_quill,
+                old_stamp: was_old_stamp,
                 children: _,
                 themes: was_themes,
                 imports: was_imports,
                 variables: was_variables,
                 extra: was_extra,
             } = &*held.rest;
-            (was_version, was_pencraft, was_themes, was_imports, was_variables, was_extra) == (version, pencraft, themes, imports, variables, extra)
+            (was_version, was_quill, was_old_stamp, was_themes, was_imports, was_variables, was_extra)
+                == (version, quill, old_stamp, themes, imports, variables, extra)
         };
         let rest = with.filter(same_rest).map_or_else(
             || {
                 Arc::new(Document {
                     version: version.clone(),
-                    pencraft: pencraft.clone(),
+                    quill: quill.clone(),
+                    old_stamp: *old_stamp,
                     children: Vec::new(),
                     themes: themes.clone(),
                     imports: imports.clone(),
