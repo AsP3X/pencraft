@@ -205,13 +205,28 @@ fn forget_old_app_id(home: &Path) {
     }
 }
 
-/// The bundle to rename and its new name, when the program `exe` runs from an older version's bundle and nothing
-/// is under the new name beside it yet (`exists` says).
+/// What the start of a window does with a bundle of the old name it runs from.
+#[derive(Debug, PartialEq, Eq)]
+pub enum BundleStep {
+    /// Gives the bundle (first) the new name (second).
+    Rename(PathBuf, PathBuf),
+    /// Leaves the bundle its name, because something is under the new name beside it, and only shows it in the
+    /// Finder.
+    Show(PathBuf),
+}
+
+/// What to do with the bundle the program `exe` runs from, when that is an older version's bundle: rename it when
+/// nothing is under the new name beside it yet (`exists` says), else show it; `None` for any other bundle.
 #[must_use]
-pub fn bundle_rename(exe: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<(PathBuf, PathBuf)> {
+pub fn bundle_step(exe: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<BundleStep> {
     let bundle = install::bundle_of(exe)?;
-    let renamed = new_name(&bundle, exists)?;
-    Some((bundle, renamed))
+    if bundle.file_name()? != OLD_BUNDLE {
+        return None;
+    }
+    Some(match new_name(&bundle, exists) {
+        Some(renamed) => BundleStep::Rename(bundle, renamed),
+        None => BundleStep::Show(bundle),
+    })
 }
 
 /// The new name beside `bundle`, when `bundle` is an older version's and nothing is under the new name yet
@@ -226,10 +241,11 @@ pub fn new_name(bundle: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<PathBuf
 }
 
 /// On a Mac, gives an older version's bundle the new name and starts the app again from it with `args`; `true`
-/// when it did, and this run should end. Anywhere else, and when the bundle can't take the new name (the name is
-/// taken, or the folder can't be written to), it does nothing.
+/// when it did, and this run should end. When the bundle can't take the new name (the name is taken, or the
+/// folder can't be written to), it is only shown in the Finder; anywhere else nothing happens.
 // Human: nothing renamed is nothing started, so there is no loop of starts: the app started under the new name
-// isn't in an older version's bundle any more.
+// isn't in an older version's bundle any more. A bundle that keeps the old name may be the hidden copy from
+// Quill's disk image: it is shown, so that the user sees the second copy beside Quill.app and can remove it.
 // Agent: RENAMES the running bundle in its real folder, RUNS chflags and SPAWNS `open`; only the start of a
 // window run calls it.
 #[must_use]
@@ -240,27 +256,43 @@ pub fn settle_bundle(args: &[OsString]) -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return false;
     };
-    let Some((old, new)) = bundle_rename(&exe, &|path| path.symlink_metadata().is_ok()) else {
-        return false;
+    let (old, new) = match bundle_step(&exe, &|path| path.symlink_metadata().is_ok()) {
+        None => return false,
+        Some(BundleStep::Show(bundle)) => {
+            log::warn!("the bundle of an older version keeps its name: {} is there already", bundle.with_file_name(install::BUNDLE).display());
+            show_bundle(&bundle);
+            return false;
+        }
+        Some(BundleStep::Rename(old, new)) => (old, new),
     };
     if !old.parent().is_some_and(install::writable) {
         log::warn!("the bundle of an older version keeps its name: its folder can't be written to");
+        show_bundle(&old);
         return false;
     }
     if let Err(error) = std::fs::rename(&old, &new) {
         log::warn!("the bundle of an older version keeps its name: {error}");
+        show_bundle(&old);
         return false;
     }
     // Human: the renamed bundle is shown in the Finder, also when it was hidden before.
-    if let Err(error) = Command::new("/usr/bin/chflags").arg("nohidden").arg(&new).status() {
-        log::warn!("the renamed bundle may stay hidden in the Finder: {error}");
-    }
+    show_bundle(&new);
     match Command::new("/usr/bin/open").arg("-n").arg(&new).arg("--args").args(args).spawn() {
         Ok(_) => true,
         Err(error) => {
             log::warn!("the renamed app couldn't be started; this one goes on: {error}");
             false
         }
+    }
+}
+
+/// Clears the Finder's hidden flag of `bundle`.
+// Agent: RUNS chflags on the real bundle.
+fn show_bundle(bundle: &Path) {
+    match Command::new("/usr/bin/chflags").arg("nohidden").arg(bundle).status() {
+        Ok(status) if status.success() => {}
+        Ok(status) => log::warn!("{} may stay hidden in the Finder: chflags ended with {status}", bundle.display()),
+        Err(error) => log::warn!("{} may stay hidden in the Finder: {error}", bundle.display()),
     }
 }
 
@@ -431,20 +463,22 @@ mod tests {
     fn bundle_rename_from_pencraft_app() {
         let applications = Path::new("/Applications");
         let exe = applications.join(OLD_BUNDLE).join("Contents/MacOS/quill");
-        assert_eq!(bundle_rename(&exe, &|_| false), Some((applications.join(OLD_BUNDLE), applications.join("Quill.app"))));
+        let renamed = Some(BundleStep::Rename(applications.join(OLD_BUNDLE), applications.join("Quill.app")));
+        assert_eq!(bundle_step(&exe, &|_| false), renamed);
         // Human: the program inside still has its old name until the new one's first update.
         let older = applications.join(OLD_BUNDLE).join("Contents/MacOS/pencraft");
-        assert_eq!(bundle_rename(&older, &|_| false), Some((applications.join(OLD_BUNDLE), applications.join("Quill.app"))));
+        assert_eq!(bundle_step(&older, &|_| false), renamed);
     }
 
     #[test]
     fn bundle_rename_skipped_when_target_exists_or_not_pencraft() {
         let applications = Path::new("/Applications");
         let exe = applications.join(OLD_BUNDLE).join("Contents/MacOS/quill");
-        assert_eq!(bundle_rename(&exe, &|path| path == applications.join("Quill.app")), None);
-        assert_eq!(bundle_rename(&applications.join("Quill.app/Contents/MacOS/quill"), &|_| false), None);
-        assert_eq!(bundle_rename(Path::new("/Users/me/quill/app/target/release/quill"), &|_| false), None);
-        assert_eq!(bundle_rename(&applications.join("Other.app/Contents/MacOS/quill"), &|_| false), None);
+        // Human: with Quill.app there already, the running copy keeps its name and is only shown in the Finder.
+        assert_eq!(bundle_step(&exe, &|path| path == applications.join("Quill.app")), Some(BundleStep::Show(applications.join(OLD_BUNDLE))));
+        assert_eq!(bundle_step(&applications.join("Quill.app/Contents/MacOS/quill"), &|_| false), None);
+        assert_eq!(bundle_step(Path::new("/Users/me/quill/app/target/release/quill"), &|_| false), None);
+        assert_eq!(bundle_step(&applications.join("Other.app/Contents/MacOS/quill"), &|_| false), None);
     }
 
     #[test]
