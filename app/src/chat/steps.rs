@@ -328,7 +328,7 @@ mod tests {
 
     #[test]
     fn a_tool_is_named_while_it_runs_when_done_and_when_it_failed() {
-        assert_eq!(short("mcp__pencraft__edit_layers"), "edit_layers");
+        assert_eq!(short("mcp__quill__edit_layers"), "edit_layers");
         assert_eq!(
             (doing("edit_layers"), did("edit_layers"), failed("edit_layers")),
             ("Changing the design".to_owned(), "Changed the design".to_owned(), "Couldn't change the design".to_owned())

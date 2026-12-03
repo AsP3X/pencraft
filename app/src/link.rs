@@ -4,7 +4,7 @@
 //! The app listens on a port of the local machine only. A client sends a JSON-RPC message per HTTP POST:
 //! `initialize`, `tools/list`, or `tools/call`. A tool call is handed to the app's main thread, which owns the
 //! documents, and the answer travels back the same way. Where the server listens and the secret a caller must
-//! show are written to a file in the user's home folder; `pencraft mcp` reads it and passes messages between
+//! show are written to a file in the user's home folder; `quill mcp` reads it and passes messages between
 //! its standard input and output and the server, starting the app (in the background) when it isn't running.
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -52,7 +52,7 @@ const PING: &str = r#"{"jsonrpc":"2.0","id":0,"method":"ping"}"#;
 const SERVER_NAME: &str = "quill";
 /// The message a second Quill sends the running one to have it open files ([`hand_over`]), and the name
 /// its [`Call`] has in the app. No tool of this name is offered to models.
-pub const OPEN: &str = "pencraft/open";
+pub const OPEN: &str = "quill/open";
 
 /// One tool call on its way to the app.
 pub struct Call {
@@ -682,7 +682,7 @@ fn start_through_shell(_program: &std::path::Path) -> bool {
     false
 }
 
-/// `pencraft mcp`: passes MCP messages between this program's standard input and output and the app, one JSON
+/// `quill mcp`: passes MCP messages between this program's standard input and output and the app, one JSON
 /// message a line, until the input ends.
 // Agent: BLOCKS on standard input; WRITES only protocol messages to standard output (a client reads nothing else
 // there).
@@ -731,7 +731,7 @@ mod tests {
     #[test]
     fn the_address_file_is_only_the_users_even_when_an_older_one_was_open() {
         use std::os::unix::fs::PermissionsExt as _;
-        let folder = std::env::temp_dir().join(format!("pencraft-link-info-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-link-info-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         let path = folder.join("agent.json");
         let mode = |path: &Path| std::fs::metadata(path).unwrap().permissions().mode() & 0o777;

@@ -5,8 +5,8 @@
 #
 #   app/assets/icon.png          the window's icon on Windows and Linux (256 px)
 #   app/assets/icon-macos.png    the Dock icon of an app that runs outside its .app (512 px, Apple's grid)
-#   installer/Pencraft.icns      the icon of the Mac app
-#   installer/pencraft.ico       the icon of pencraft.exe, its shortcuts, design files and the installers
+#   installer/Quill.icns      the icon of the Mac app
+#   installer/quill.ico       the icon of quill.exe, its shortcuts, design files and the installers
 #
 # Needs a Mac (swift and iconutil, both part of Xcode's command line tools) and python3 with Pillow.
 set -euo pipefail
@@ -22,20 +22,20 @@ mkdir -p "$root/app/assets"
 "$work/render" quill.svg "$root/app/assets/icon-macos.png" 512 mac
 
 # macOS: the plate on Apple's grid with its shadow, at every size the Finder and the Dock ask for.
-set_dir="$work/Pencraft.iconset"
+set_dir="$work/Quill.iconset"
 mkdir "$set_dir"
 for size in 16 32 128 256 512; do
   "$work/render" quill.svg "$set_dir/icon_${size}x${size}.png" "$size" mac
   "$work/render" quill.svg "$set_dir/icon_${size}x${size}@2x.png" "$((size * 2))" mac
 done
-iconutil --convert icns --output "$root/installer/Pencraft.icns" "$set_dir"
+iconutil --convert icns --output "$root/installer/Quill.icns" "$set_dir"
 
 # Windows: the plate fills the square. Each size is drawn from the SVG, not scaled down from a big one.
 sizes="16 20 24 32 40 48 64 96 128 256"
 for size in $sizes; do
   "$work/render" quill.svg "$work/win-$size.png" "$size"
 done
-python3 - "$work" "$root/installer/pencraft.ico" $sizes <<'PY'
+python3 - "$work" "$root/installer/quill.ico" $sizes <<'PY'
 import sys
 from PIL import Image
 
@@ -44,4 +44,4 @@ images = [Image.open(f"{work}/win-{s}.png").convert("RGBA") for s in sizes]
 # Plain bitmaps, not PNG: the resource compiler of older Windows SDKs refuses PNG entries.
 images[-1].save(out, format="ICO", bitmap_format="bmp", sizes=[(s, s) for s in sizes], append_images=images[:-1])
 PY
-ls -l "$root/app/assets" "$root/installer/Pencraft.icns" "$root/installer/pencraft.ico"
+ls -l "$root/app/assets" "$root/installer/Quill.icns" "$root/installer/quill.ico"

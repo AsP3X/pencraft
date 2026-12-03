@@ -6,8 +6,8 @@
 The tool's text answers are printed; a picture it returns is saved to --out (default: pc-picture.png in the
 current folder) and its path printed. `python pc.py tools` lists the tools with their descriptions.
 
-Quill must be running. Its address and secret are read from $PENCRAFT_HOME/.pencraft/agent.json
-(PENCRAFT_HOME defaults to the home folder), which Quill writes at start. See README.md beside this file.
+Quill must be running. Its address and secret are read from $QUILL_HOME/.quill/agent.json
+(QUILL_HOME defaults to the home folder), which Quill writes at start. See README.md beside this file.
 """
 import json
 import os
@@ -17,8 +17,8 @@ import urllib.request
 
 
 def call(method, params):
-    home = os.environ.get("PENCRAFT_HOME") or os.path.expanduser("~")
-    with open(os.path.join(home, ".pencraft", "agent.json"), encoding="utf-8") as file:
+    home = os.environ.get("QUILL_HOME") or os.path.expanduser("~")
+    with open(os.path.join(home, ".quill", "agent.json"), encoding="utf-8") as file:
         info = json.load(file)
     url = info.get("url") or "http://127.0.0.1:%s/mcp" % info["port"]
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()

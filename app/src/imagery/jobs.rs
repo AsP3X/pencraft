@@ -411,7 +411,7 @@ mod tests {
 
     /// A real picture saved in a folder of its own named after `name`, as `work` would save it.
     fn saved(name: &str) -> (PathBuf, Saved) {
-        let folder = std::env::temp_dir().join(format!("pencraft-jobs-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-jobs-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         let mut bytes = std::io::Cursor::new(Vec::new());
         image::RgbaImage::from_pixel(1, 1, image::Rgba([1, 2, 3, 255])).write_to(&mut bytes, image::ImageFormat::Png).unwrap();
@@ -534,9 +534,9 @@ mod tests {
         };
         let mut order = gemini_order(request, vec![Take::pixels(2, 2, vec![255; 16], true)], None);
         // Human: a key that isn't there: had the work gone on, it would have said so.
-        order.ready.key = crate::imagery::KeyFrom::Environment("PENCRAFT_TEST_NO_SUCH_KEY");
+        order.ready.key = crate::imagery::KeyFrom::Environment("QUILL_TEST_NO_SUCH_KEY");
         let flags = Flags::default();
-        assert!(work(&order, &flags).is_err_and(|why| why.contains("PENCRAFT_TEST_NO_SUCH_KEY")), "not given up on: it goes on to the key");
+        assert!(work(&order, &flags).is_err_and(|why| why.contains("QUILL_TEST_NO_SUCH_KEY")), "not given up on: it goes on to the key");
         flags.given_up.store(true, Ordering::SeqCst);
         assert!(flags.given_up());
         assert_eq!(work(&order, &flags), Err(GIVEN_UP.to_owned()));
@@ -570,7 +570,7 @@ mod tests {
     fn the_real_gemini_service_changes_a_picture() {
         use crate::imagery::Kind;
 
-        let folder = std::env::temp_dir().join(format!("pencraft-live-gemini-edit-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-live-gemini-edit-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let mut bytes = std::io::Cursor::new(Vec::new());
         image::RgbaImage::from_fn(512, 384, |x, y| {
@@ -607,7 +607,7 @@ mod tests {
         use crate::imagery::service::Aspect;
         use crate::imagery::{KeyFrom, Kind};
 
-        let folder = std::env::temp_dir().join(format!("pencraft-live-gemini-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-live-gemini-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let kind = Kind::Gemini;
         let ready = Ready {

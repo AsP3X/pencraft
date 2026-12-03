@@ -3,7 +3,7 @@ name: formats
 description: Make a design at the exact size its destination needs, with what matters inside the area that stays visible - social posts, stories and carousels (Instagram, TikTok, LinkedIn, X, Facebook, Pinterest, YouTube thumbnails and banners), link preview and Open Graph images, display ads, app store screenshots and listing graphics (App Store, Google Play, Steam, Chrome Web Store, GitHub), favicons, podcast covers, print (business cards, flyers, posters, postcards, paper sizes with bleed and safe margins) and a picture of an email. Use when the user names one of these, a platform, a paper size or a pixel size, or asks for a post, story, banner, cover, thumbnail, ad, flyer, poster, card or newsletter. Do not use for the screens of an app or site (the ui-components and devices skills), a logo (the logos skill), a chart, or presentation slides.
 license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "1"
 ---
 

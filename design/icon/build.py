@@ -5,8 +5,8 @@ The drawing is described once, below, and written out as design/icon/quill.svg a
 
   app/assets/icon.png          the window's icon on Windows and Linux (256 px)
   app/assets/icon-macos.png    the Dock icon of an app that runs outside its .app (512 px, Apple's grid)
-  installer/Pencraft.icns      the icon of the Mac app
-  installer/pencraft.ico       the icon of pencraft.exe, its shortcuts, design files and the installers
+  installer/Quill.icns      the icon of the Mac app
+  installer/quill.ico       the icon of quill.exe, its shortcuts, design files and the installers
 
 The icon: a quill drawing a line. build.sh draws the same files from quill.svg with a Mac's own renderer.
 """
@@ -169,11 +169,11 @@ def main():
     # the resource compiler of older Windows SDKs refuses PNG entries.
     sizes = [16, 20, 24, 32, 40, 48, 64, 96, 128, 256]
     images = [plate(size) for size in sizes]
-    images[-1].save(ROOT / "installer" / "pencraft.ico", format="ICO", bitmap_format="bmp", sizes=[(s, s) for s in sizes], append_images=images[:-1])
+    images[-1].save(ROOT / "installer" / "quill.ico", format="ICO", bitmap_format="bmp", sizes=[(s, s) for s in sizes], append_images=images[:-1])
     # macOS: every size the Finder and the Dock ask for, each drawn at its own size.
     wanted = [16, 32, 64, 128, 256, 512, 1024]
     drawn = [mac(size) for size in wanted]
-    drawn[-1].save(ROOT / "installer" / "Pencraft.icns", format="ICNS", append_images=drawn[:-1])
+    drawn[-1].save(ROOT / "installer" / "Quill.icns", format="ICNS", append_images=drawn[:-1])
 
 
 if __name__ == "__main__":

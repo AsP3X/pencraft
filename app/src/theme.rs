@@ -1007,7 +1007,7 @@ pub struct Palette {
     pub outline: Color32,
     /// The cards the settings window groups its rows in, a step lighter than the island they lie on.
     pub card: Color32,
-    /// Text of the redesigned parts, the title bar first (`--rd-text` in `design/pencraft.pen`).
+    /// Text of the redesigned parts, the title bar first (`--rd-text` in `design/quill.pen`).
     pub strong: Color32,
     /// Their quiet text and icons (`--rd-muted`).
     pub soft: Color32,

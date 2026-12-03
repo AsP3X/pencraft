@@ -3,7 +3,7 @@ name: charts
 description: Draw charts and data graphics in Quill that are true to their numbers - bar, grouped and stacked bar, line, area, sparkline, donut, gauge, progress ring, ranked bar list, uptime strip and candlestick (a price chart as in trading apps), with axes, gridlines, legend, tooltip and the card around them - built from values, not by eye. Use when the user asks for a chart, graph, plot, diagram of data, data visualisation, analytics, statistics, a report or a dashboard that shows figures over time or by category, a KPI with a trend, a share, crypto or currency price, or names a chart type. Also for how figures are written: separators, decimals, units, currency, percentages, changes and dates. Do not use for a flow chart, an org chart or any diagram of boxes and arrows (those are connectors), nor for a table (the ui-components skill).
 license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "1"
 ---
 

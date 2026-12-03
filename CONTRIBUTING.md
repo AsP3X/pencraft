@@ -7,19 +7,19 @@ By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting a bug
 
-Open a [bug report](https://github.com/AsP3X/pencraft/issues/new/choose).
+Open a [bug report](https://github.com/AsP3X/quill/issues/new/choose).
 It helps a lot if you include:
 
 - what you did, what you expected, and what happened instead
 - the Quill version (Settings → General → Updates names it) and your system
 - the `.pen` file, or a small one that shows the problem, if you can share it
-- a picture of the window; `pencraft your.pen --screenshot shot.png` takes one
+- a picture of the window; `quill your.pen --screenshot shot.png` takes one
 
 Do not report security problems in a public issue. See [SECURITY.md](SECURITY.md).
 
 ## Suggesting a change
 
-Open a [feature request](https://github.com/AsP3X/pencraft/issues/new/choose)
+Open a [feature request](https://github.com/AsP3X/quill/issues/new/choose)
 and describe the problem you want solved before the solution. For anything
 larger than a small fix, please open an issue before writing code, so nobody
 builds something that does not fit.
@@ -30,8 +30,8 @@ The app is in `app/`. [docs/BUILDING.md](docs/BUILDING.md) has the full
 details. In short:
 
 ```
-git clone https://github.com/AsP3X/pencraft
-cd pencraft/app
+git clone https://github.com/AsP3X/quill
+cd quill/app
 cargo run -- --private
 ```
 

@@ -26,7 +26,7 @@ cargo run -- design.pen
 cargo build --release
 ```
 
-The release executable is `app/target/release/pencraft` (`pencraft.exe` on
+The release executable is `app/target/release/quill` (`quill.exe` on
 Windows). It is a single file and can be copied anywhere.
 
 To try the app without touching your real settings, start it with
@@ -74,9 +74,9 @@ executable and both installers into `app\target\installer`:
 
 | File | Made with |
 |---|---|
-| `pencraft-<version>-setup.exe` | [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer, from `installer\pencraft.iss` |
-| `pencraft-<version>-x64.msi` | [WiX Toolset](https://wixtoolset.org/) 4 or 5, from `installer\pencraft.wxs` |
-| `pencraft-<version>-x64.exe` | A copy of the release executable |
+| `quill-<version>-setup.exe` | [Inno Setup](https://jrsoftware.org/isinfo.php) 6.3 or newer, from `installer\quill.iss` |
+| `quill-<version>-x64.msi` | [WiX Toolset](https://wixtoolset.org/) 4 or 5, from `installer\quill.wxs` |
+| `quill-<version>-x64.exe` | A copy of the release executable |
 
 ```
 dotnet tool install --global wix --version 5.0.2
@@ -92,17 +92,17 @@ organisations for a maintenance fee.
 
 Two identifiers in the installer files must never change, because they are
 how Windows recognises a newer version of the same program: the `UpgradeCode`
-in `pencraft.wxs` and the `AppId` in `pencraft.iss`.
+in `quill.wxs` and the `AppId` in `quill.iss`.
 
 The setup wizard can install for one user without administrator rights. It
 offers to open `.pen` files with Quill and to put the folder on `PATH`,
-which is what lets an AI client run `pencraft mcp`.
+which is what lets an AI client run `quill mcp`.
 
 ### macOS
 
 `installer/build-macos.sh` builds the app for Apple Silicon and for Intel,
-joins the two into one universal `Pencraft.app`, signs it ad hoc and packs it
-into `app/target/installer/pencraft-<version>-macos-universal.dmg`. It needs
+joins the two into one universal `Quill.app`, signs it ad hoc and packs it
+into `app/target/installer/quill-<version>-macos-universal.dmg`. It needs
 a Mac; an Apple Silicon Mac builds the Intel half too.
 
 ```
@@ -110,7 +110,7 @@ a Mac; an Apple Silicon Mac builds the Intel half too.
 ```
 
 `installer/Info.plist` is what macOS reads about the app. Its bundle
-identifier, `dev.pencraft.desktop`, must never change.
+identifier, `dev.quill.desktop`, must never change.
 
 The Mac app does not yet open a `.pen` file that is double-clicked in the
 Finder.
@@ -126,8 +126,8 @@ same files from the SVG with a Mac's own renderer. Commit what they write:
 | --- | --- |
 | `app/assets/icon.png` | the window on Windows and Linux (`app/src/main.rs`) |
 | `app/assets/icon-macos.png` | the Dock while Quill runs outside its `.app`, as with `cargo run` |
-| `installer/Pencraft.icns` | `Pencraft.app` (`installer/Info.plist`, `installer/build-macos.sh`) |
-| `installer/pencraft.ico` | `pencraft.exe`, and with it the shortcuts and `.pen` files (`app/build.rs`); the setup wizard and the MSI |
+| `installer/Quill.icns` | `Quill.app` (`installer/Info.plist`, `installer/build-macos.sh`) |
+| `installer/quill.ico` | `quill.exe`, and with it the shortcuts and `.pen` files (`app/build.rs`); the setup wizard and the MSI |
 
 ## Other systems
 

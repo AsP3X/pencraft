@@ -348,7 +348,7 @@ impl Job {
     // Human: drawing a large design and packing it into a file takes seconds, and the window stood still for
     // them. The thread draws with a list of its own, so the canvas is never kept waiting for it; the
     // pictures of the design are read again there.
-    // Agent: SPAWNS one thread, `pencraft-export`, which ends with the export.
+    // Agent: SPAWNS one thread, `quill-export`, which ends with the export.
     pub fn start(self, ctx: &egui::Context) -> Result<Running, String> {
         let stop = Arc::new(AtomicBool::new(false));
         let (send, arrives) = mpsc::channel();
@@ -359,7 +359,7 @@ impl Job {
             let _unheard = send.send(ended);
             wake.request_repaint();
         };
-        match std::thread::Builder::new().name("pencraft-export".to_owned()).spawn(work) {
+        match std::thread::Builder::new().name("quill-export".to_owned()).spawn(work) {
             Ok(_) => Ok(Running { target, stop, arrives }),
             Err(error) => Err(format!("no thread to make the export on: {error}")),
         }

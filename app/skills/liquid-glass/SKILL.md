@@ -3,7 +3,7 @@ name: liquid-glass
 description: Design Liquid Glass interfaces in Quill - the translucent, refractive material of iOS 26, macOS 26 and visionOS for bars and controls that float above content - and frosted panels for structure inside content. Use when the user asks for liquid glass, glass UI, glassmorphism, frosted or translucent panels, an iOS 26 / macOS 26 / visionOS look, a floating glass tab bar, toolbar, sidebar, sheet or menu, or says "make this look like glass". Covers which surfaces get glass, the `material` property, glass groups, legibility, tokens, components and the check_glass tool.
 license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "1"
 ---
 

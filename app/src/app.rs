@@ -1650,7 +1650,7 @@ impl App {
 
     /// The top bar, which is the window's title bar: from the left the app's name, home, the open files and the
     /// button for a new one; from the right the menu and the settings, and on Windows the
-    /// window's own three buttons after them (`design/pencraft.pen`, "Redesign: Title bar").
+    /// window's own three buttons after them (`design/quill.pen`, "Redesign: Title bar").
     fn tab_bar(&mut self, ui: &mut egui::Ui) {
         let palette = theme::palette(self.dark());
         let bar = ui.max_rect();

@@ -2,7 +2,7 @@
 //!
 //! The program is run once per message with the arguments the user gave it in the settings. It keeps no
 //! session here, so every message is told what was said before. It reaches the document like any outside AI
-//! client: through `pencraft mcp`, which the user adds to the program's own MCP servers once.
+//! client: through `quill mcp`, which the user adds to the program's own MCP servers once.
 
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;

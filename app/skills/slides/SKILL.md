@@ -3,7 +3,7 @@ name: slides
 description: Design presentation slides and decks in Quill that carry an argument - a title, statement, big number, one chart, comparison, quote, plan and closing ask, on 16:9 frames with type large enough for a room, or denser slides for a deck that is read. Use when the user asks for slides, a deck, a presentation, a pitch deck, a keynote, a talk, a board or investor presentation, a one-pager in slide form, or names PowerPoint, Keynote or Google Slides. Covers the order of a pitch deck, titles as conclusions, type sizes for presenting and for reading, slide kinds, rhythm and export. Do not use for social carousels (the formats skill), a landing page, a printed poster, or a chart by itself (the charts skill).
 license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "1"
 ---
 

@@ -154,7 +154,7 @@ const PHOTO: &str = r##"{"type":"rectangle","id":"sky","x":0,"y":0,"width":400,"
     {"type":"rectangle","id":"bar","x":150,"y":100,"width":120,"height":14,"fill":"#111111"},
     {"type":"ellipse","id":"dot","x":300,"y":10,"width":50,"height":50,"fill":"#ffffff"}"##;
 
-/// Compares `survey` with the kept picture `name`; with `PENCRAFT_BLESS=1` it keeps the new one instead.
+/// Compares `survey` with the kept picture `name`; with `QUILL_BLESS=1` it keeps the new one instead.
 // Human: GPUs differ in the last bits, so a pixel may be a little off, and a few pixels (an edge that falls on
 // the other side of a pixel's centre) a lot.
 fn matches_golden(survey: &Survey, name: &str) {
@@ -162,12 +162,12 @@ fn matches_golden(survey: &Survey, name: &str) {
     const MOST_FAR: f64 = 0.004;
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("golden").join("glass").join(format!("{name}.png"));
     let (w, h) = (u32::try_from(survey.picture.w).unwrap(), u32::try_from(survey.picture.h).unwrap());
-    if std::env::var_os("PENCRAFT_BLESS").is_some() {
+    if std::env::var_os("QUILL_BLESS").is_some() {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         image::RgbaImage::from_raw(w, h, survey.picture.rgba.clone()).unwrap().save(&path).unwrap();
         return;
     }
-    let kept = image::open(&path).unwrap_or_else(|error| panic!("{}: {error}; run the tests once with PENCRAFT_BLESS=1", path.display())).to_rgba8();
+    let kept = image::open(&path).unwrap_or_else(|error| panic!("{}: {error}; run the tests once with QUILL_BLESS=1", path.display())).to_rgba8();
     assert_eq!((kept.width(), kept.height()), (w, h), "{name} has another size");
     let (old, new) = (kept.as_raw().as_chunks::<4>().0, survey.picture.rgba.as_chunks::<4>().0);
     let far = old.iter().zip(new).filter(|(a, b)| a.iter().zip(*b).any(|(a, b)| a.abs_diff(*b) > NEAR)).count();
@@ -176,10 +176,10 @@ fn matches_golden(survey: &Survey, name: &str) {
 }
 
 /// Whether the glass shader can run here. A machine without a GPU adapter skips the shader's tests, unless
-/// `PENCRAFT_REQUIRE_GPU` is set, as it should be where the tests must not be skipped.
+/// `QUILL_REQUIRE_GPU` is set, as it should be where the tests must not be skipped.
 fn shader_runs() -> bool {
     let ready = crate::gpu::install_for_tests();
-    assert!(ready || std::env::var_os("PENCRAFT_REQUIRE_GPU").is_none(), "no GPU adapter was found for the glass shader's tests");
+    assert!(ready || std::env::var_os("QUILL_REQUIRE_GPU").is_none(), "no GPU adapter was found for the glass shader's tests");
     ready
 }
 

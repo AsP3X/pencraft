@@ -27,7 +27,7 @@ body:
     id: file
     attributes:
       label: A file or a picture that shows it
-      description: Drag in a small `.pen` file and a screenshot if you can share them. `pencraft your.pen --screenshot shot.png` takes a picture of the window.
+      description: Drag in a small `.pen` file and a screenshot if you can share them. `quill your.pen --screenshot shot.png` takes a picture of the window.
   - type: input
     id: version
     attributes:
@@ -62,4 +62,4 @@ body:
         - "No"
         - The chat in the app, through Claude Code
         - The chat in the app, through a provider's API
-        - Another client through pencraft mcp
+        - Another client through quill mcp

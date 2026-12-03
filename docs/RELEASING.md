@@ -55,10 +55,10 @@ version.
 
 | File | For |
 |---|---|
-| `pencraft-<version>-setup.exe` | Windows, the setup wizard; the app installs updates with this |
-| `pencraft-<version>-x64.msi` | Windows, installing for all users, deployment |
-| `pencraft-<version>-x64.exe` | Windows, the plain program |
-| `pencraft-<version>-macos-universal.dmg` | macOS 11 or newer, Apple Silicon and Intel; the app installs updates with this |
+| `quill-<version>-setup.exe` | Windows, the setup wizard; the app installs updates with this |
+| `quill-<version>-x64.msi` | Windows, installing for all users, deployment |
+| `quill-<version>-x64.exe` | Windows, the plain program |
+| `quill-<version>-macos-universal.dmg` | macOS 11 or newer, Apple Silicon and Intel; the app installs updates with this |
 | `SHA256SUMS.txt` | Checking any of the files (`sha256sum -c SHA256SUMS.txt`); the app checks its download with this |
 | `SHA256SUMS.txt.minisig` | The signature of `SHA256SUMS.txt`, added by hand; the app takes no update without it once it knows a key |
 
@@ -105,7 +105,7 @@ install in `app/src/update/install.rs`.
    `https://api.github.com/repos/AsP3X/quill/releases/latest`, the repository
    Quill is moving to. While that one answers 404 (it is not there yet, or
    has no release), the thread asks
-   `https://api.github.com/repos/AsP3X/pencraft/releases/latest` next. Once
+   `https://api.github.com/repos/AsP3X/pencraft/releases/latest` next. Once <!-- Transition (old name): remove in the cleanup release. -->
    the new repository has a release its answer counts, also when it has
    nothing newer, and the old one is no longer asked. The window never waits
    for it. A request gives up after 20 seconds.
@@ -119,7 +119,7 @@ install in `app/src/update/install.rs`.
 4. **Download.** After **Update and restart** a thread fetches
    `SHA256SUMS.txt`, its signature `SHA256SUMS.txt.minisig` (once the app
    knows a key) and the installer for the system (the file ending in
-   `-setup.exe` on Windows, in `.dmg` on a Mac) into `pencraft-update` in
+   `-setup.exe` on Windows, in `.dmg` on a Mac) into `quill-update` in
    the temporary folder. Both are asked for by their asset number at
    `api.github.com/repos/<repository>/releases/assets/<id>`, in the
    repository the release was found in. The signature is checked before
@@ -135,9 +135,9 @@ install in `app/src/update/install.rs`.
    design. Cancelling there keeps it open; the card then reads **Restart to
    update** and nothing is downloaded again.
 7. **Install.** As the app exits it starts the install, which outlives it:
-   - **Windows:** `pencraft-setup.exe /SILENT /SUPPRESSMSGBOXES /NORESTART
+   - **Windows:** `quill-setup.exe /SILENT /SUPPRESSMSGBOXES /NORESTART
      /RELAUNCH /WAITPID=<process>`. The setup wizard first waits for that
-     Quill to be gone (`InitializeSetup` in `installer/pencraft.iss`): a
+     Quill to be gone (`InitializeSetup` in `installer/quill.iss`): a
      silent setup that finds the app running cannot close it and gives up.
      Then it shows only a progress window, installs into the folder and with
      the options of the install it finds, and because of `/RELAUNCH` starts
@@ -145,7 +145,7 @@ install in `app/src/update/install.rs`.
      everyone asks for administrator rights; Quill is still started as
      the user.
    - **macOS:** before quitting, the app in the disk image was copied to
-     `.Pencraft-update.app` beside the running bundle (`hdiutil`, `ditto`)
+     `.Quill-update.app` beside the running bundle (`hdiutil`, `ditto`)
      and its signature verified (`codesign --verify`). A shell script waits
      for the app to end, moves the old bundle aside, the new one into its
      place, and opens it. If the move fails the old bundle is put back.
@@ -167,7 +167,7 @@ Things that follow from this design:
   a word, the browser download too, and the next look asks again.
 - **The file names matter.** Do not rename the setup wizard, the disk image,
   `SHA256SUMS.txt` or `SHA256SUMS.txt.minisig`, and keep the app in the disk image named
-  `Pencraft.app`.
+  `Quill.app`.
 - **The setup wizard's `/RELAUNCH`, `/WAITPID=` and its `AppId` must stay.** Installed
   copies run whatever setup the newest release ships, with those arguments.
 - **The first update is still by hand.** Versions up to 0.2.1 only know the
@@ -185,12 +185,12 @@ Things that follow from this design:
   tried again a day later. Only **Check for updates…** in the action search
   says what went wrong, because there the user asked.
 - **Some runs never look**: `--screenshot` (and with it `--export`),
-  `--private`, `--background`, `--no-update-check`, `pencraft mcp`, and any
+  `--private`, `--background`, `--no-update-check`, `quill mcp`, and any
   run with Settings → General → "Look for new versions" switched off.
 - **The browser is only sent to the release's own repository**, and the
   download only asks that one. An address in GitHub's answer that is not
   under `https://github.com/AsP3X/quill/` for a release found there, or
-  `https://github.com/AsP3X/pencraft/` for one found there, is ignored. The
+  `https://github.com/AsP3X/pencraft/` for one found there, is ignored. The <!-- Transition (old name): remove in the cleanup release. -->
   two names are in `REPOSITORIES` in `app/src/update.rs`.
 
 ### While the repository is private
@@ -205,6 +205,22 @@ card, and could not download the file either.
 For the public to get updates, the releases must be readable without a
 sign-in: make the repository public, or publish the release files to a
 public repository and point `REPOSITORY` in `app/src/update.rs` at it.
+
+## Moving to the quill repository
+
+Quill was released from `AsP3X/pencraft` <!-- Transition (old name): remove in the cleanup release. --> until 0.5.0. From then on it is released from
+`AsP3X/quill`. The order matters, because installed copies ask the new repository first and fall
+back to the old one only while the new one answers 404 for its latest release (`app/src/update.rs`):
+
+0. `AsP3X/quill` exists already (created 2026-12-03, empty). No release may be published in it before
+   step 1: installed copies would see that release first and skip 0.5.0, which is the one that
+   brings the new name.
+1. Tag `v0.5.0` in `AsP3X/pencraft` <!-- Transition (old name): remove in the cleanup release. -->. Its workflow builds and publishes it there, and
+   `installer/sign-release.sh` signs it.
+2. Fill `AsP3X/quill` as a fresh start: one commit holding the 0.5.0 tree, no tag. Copy the release
+   secrets first.
+3. Every later release (0.5.1 on) is tagged and published in `AsP3X/quill`.
+4. Point the README of `AsP3X/pencraft` <!-- Transition (old name): remove in the cleanup release. --> at `AsP3X/quill`, then archive it.
 
 ## Signing the checksums
 
@@ -336,7 +352,7 @@ This needs a paid Apple Developer Program membership; the free account's
 
 The next release is then signed and notarised; a release fails rather than
 publish a disk image Apple did not accept. To do the same by hand, set
-`PENCRAFT_SIGN_IDENTITY` and the notary variables named at the top of
+`QUILL_SIGN_IDENTITY` and the notary variables named at the top of
 `installer/build-macos.sh`.
 
 The first signed version asks once more for the keychain items that hold API

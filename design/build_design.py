@@ -1,4 +1,4 @@
-"""Builds Pencraft's own design file through `pencraft mcp`, the way an AI client would."""
+"""Builds Quill's own design file through `quill mcp`, the way an AI client would."""
 import base64
 import json
 import os
@@ -7,9 +7,9 @@ import sys
 
 S = sys.argv[1]
 TARGET = sys.argv[2]
-# The Pencraft program: the PENCRAFT environment variable, else `pencraft` on PATH.
-PENCRAFT = os.environ.get('PENCRAFT', 'pencraft')
-proc = subprocess.Popen([PENCRAFT, 'mcp'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+# The Quill program: the QUILL environment variable, else `quill` on PATH.
+QUILL = os.environ.get('QUILL', 'quill')
+proc = subprocess.Popen([QUILL, 'mcp'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 _n = 0
 
 
@@ -137,7 +137,7 @@ def palette_card(mode):
                gap=16, padding=24, cornerRadius=16, fill="$board", theme={"Mode": mode}, **BORDER)
 
 
-TYPE = [("Window title", 17, "500", "Pencraft"), ("Settings page title", 20, "500", "Connect your AI provider"), ("Home title", 30, "700", "Pencraft"),
+TYPE = [("Window title", 17, "500", "Quill"), ("Settings page title", 20, "500", "Connect your AI provider"), ("Home title", 30, "700", "Quill"),
         ("Settings section", 14, "500", "Setup providers"), ("Message", 13.5, "400", "Create, plan or research..."), ("Sidebar text", 13, "400", "Landing page"),
         ("Size label", 12.5, "400", "320 × 179"), ("Properties text", 11.5, "400", "Fill Width"), ("Properties small", 10.5, "400", "Dimensions")]
 SIZES = [("Tab bar height", 53), ("Title island height", 41), ("Tab height", 27), ("Sidebar width", 377), ("Sidebar row", 28), ("Tool rail width", 36), ("Properties width", 228),
@@ -284,7 +284,7 @@ def island(name, children, **k):
 
 def title_island():
     lights = row("Window buttons", [{"type": "ellipse", "width": 12, "height": 12, "fill": c} for c in ("#ff5f57", "#febc2e", "#28c840")], gap=8)
-    return comp("part-title", island("Title island", [lights, fr("Gap", [], width=44, height=1), tx("Pencraft", 17, "$fg", "500"), fr("Gap", [], width=14, height=1), ic("house", 16),
+    return comp("part-title", island("Title island", [lights, fr("Gap", [], width=44, height=1), tx("Quill", 17, "$fg", "500"), fr("Gap", [], width=14, height=1), ic("house", 16),
                                                       fr("Gap", [], width=14, height=1), vline(), fr("Gap", [], width=8, height=1), ref("tab"), fr("Gap", [], width=10, height=1), ic("plus", 16, "$muted")],
                                      layout="horizontal", alignItems="center", height=41, padding=[0, 14, 0, 13], cornerRadius=20.5))
 
@@ -433,7 +433,7 @@ def settings_window():
             ref("settings-row", width="fill_container", descendants={"settings-row-title": {"content": "Agent cursor size"}, "settings-row-hint": {"content": "How large an AI model's cursor is drawn on the canvas."},
                                                                      "settings-row-control": {"children": [ref("choice")]}})]
     content = col("Page", [row("Top", [tx("Connect your AI provider", 20, "$fg", "500"), spacer(), ic("x", 14, "$muted")], width="fill_container"),
-                           tx("Use tokens from your existing subscriptions. Pencraft automatically connects to Claude Code and Codex on your system.", 13.5, "$muted", textGrowth="fixed-width", width=420, lineHeight=1.3),
+                           tx("Use tokens from your existing subscriptions. Quill automatically connects to Claude Code and Codex on your system.", 13.5, "$muted", textGrowth="fixed-width", width=420, lineHeight=1.3),
                            row("Sign in", [ref("btn-primary", descendants={"btn-primary-label": {"content": "Sign in with ChatGPT"}}), ref("btn-outline", descendants={"btn-outline-label": {"content": "Sign in with GitHub Copilot"}})], gap=12),
                            fr("Gap", [], width=1, height=8), tx("Setup providers", 14, "$fg", "500")] + cards + [fr("Gap", [], width=1, height=8), tx("Agents", 14, "$fg", "500")] + rows,
                   width="fill_container", height="fill_container", padding=[36, 40], gap=14)
@@ -444,10 +444,10 @@ def settings_window():
 def home():
     card = lambda title, hint, colour: col(title, [fr("Preview", [], width="fill_container", height=84, cornerRadius=8, fill=colour), tx(title, 14, "$fg"), tx(hint, 12, "$muted")], width=200, padding=14, gap=8, cornerRadius=12, **BORDER)
     recent = lambda n, p: row(n, [ic("file", 14, "$muted"), tx(n, 13, "$fg"), tx(p, 12, "$muted")], gap=10, height=28)
-    return comp("part-home", col("Home", [tx("Pencraft", 30, "$fg", "700"), tx("Design on an infinite canvas. Files stay .pen documents on your disk.", 13.5, "$muted"),
+    return comp("part-home", col("Home", [tx("Quill", 30, "$fg", "700"), tx("Design on an infinite canvas. Files stay .pen documents on your disk.", 13.5, "$muted"),
                                           row("Buttons", [ref("btn-primary"), ref("btn-outline")], gap=10), fr("Gap", [], width=1, height=12), tx("Start from", 13.5, "$fg", "600"),
                                           row("Starters", [card("Blank canvas", "An empty document", "$hover"), card("Starter board", "Layouts, a component, themes", "#3b82f633")], gap=14),
-                                          fr("Gap", [], width=1, height=12), tx("Recent", 13.5, "$fg", "600"), recent("pencraft", "~/Documents/Pencraft/design"), recent("landing", "~/Documents/site")],
+                                          fr("Gap", [], width=1, height=12), tx("Recent", 13.5, "$fg", "600"), recent("quill", "~/Documents/Quill/design"), recent("landing", "~/Documents/site")],
                                  width=620, padding=40, gap=12))
 
 
@@ -532,7 +532,7 @@ if os.path.exists(TARGET):
         call("edit_layers", {"description": "Clearing the old boards", "operations": [{"op": "delete", "id": i} for i in old]})
 else:
     call("open_document")
-call("edit_layers", {"description": "Setting up Pencraft's colours and themes", "operations": [{"op": "set_variables", "themes": {"Mode": ["Light", "Dark"]}, "variables": VARIABLES}]})
+call("edit_layers", {"description": "Setting up Quill's colours and themes", "operations": [{"op": "set_variables", "themes": {"Mode": ["Light", "Dark"]}, "variables": VARIABLES}]})
 y = 0
 for title, make in (("Foundations", foundations), ("Components", components), ("Application parts", parts)):
     answer = call("edit_layers", {"description": "Building " + title, "operations": [{"op": "insert", "node": make(0, y)}]})

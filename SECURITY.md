@@ -11,7 +11,7 @@ Please do not open a public issue for a security problem.
 
 Report it privately through GitHub: on the repository's **Security** tab,
 choose **Report a vulnerability**
-([direct link](https://github.com/AsP3X/pencraft/security/advisories/new)).
+([direct link](https://github.com/AsP3X/quill/security/advisories/new)).
 Describe what you found, how to reproduce it, and what an attacker could do
 with it.
 
@@ -35,7 +35,7 @@ Knowing this helps to judge a report.
   the assistant.
 - **It runs a local door for AI clients.** While "Let AI models work on
   documents" is on, Quill listens on `127.0.0.1` on a random port, and
-  `pencraft mcp` connects clients to it with a token that is made anew at
+  `quill mcp` connects clients to it with a token that is made anew at
   every start. It is not reachable from other computers.
 - **It runs programs you installed.** The `claude` program for the chat, and
   your browser when you choose to download an update there.

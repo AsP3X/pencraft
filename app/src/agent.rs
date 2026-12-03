@@ -321,12 +321,12 @@ pub fn tools() -> Value {
         },
         {
             "name": "open_document",
-            "description": "Open a design file (.quill, .pen or an old .pencraft) in a tab, or bring its tab to the front. Without `path` it starts a new, empty document.",
+            "description": "Open a design file (.quill or .pen, or a bundle of an older version) in a tab, or bring its tab to the front. Without `path` it starts a new, empty document.",
             "inputSchema": { "type": "object", "properties": { "path": { "type": "string", "description": "The file's full path." } } }
         },
         {
             "name": "save_document",
-            "description": "Write the document to its file: a .quill file, one file that holds the document with its pictures and shader files. A document that has no file yet needs `path`. A document opened from a .pen or .pencraft file is saved as a .quill file of the same name beside it, and that file is left as it is.",
+            "description": "Write the document to its file: a .quill file, one file that holds the document with its pictures and shader files. A document that has no file yet needs `path`. A document opened from a .pen file or a bundle of an older version is saved as a .quill file of the same name beside it, and that file is left as it is.",
             "inputSchema": { "type": "object", "properties": { "document": document, "path": { "type": "string", "description": "Save under this full path, ending in .quill, from now on. A .pen file is written by `export_document`." } } }
         },
         {

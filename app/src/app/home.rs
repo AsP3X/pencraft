@@ -289,7 +289,7 @@ fn font_fill(ctx: &egui::Context) -> f32 {
 }
 
 /// The small picture of the design at `path` (or of the starter board), made here and now.
-// Agent: runs on the `pencraft-thumb` thread: READS one design file and BLOCKS while it is laid out and drawn.
+// Agent: runs on the `quill-thumb` thread: READS one design file and BLOCKS while it is laid out and drawn.
 // It measures and lays out text through `ctx`, under egui's own locks, as the thread that builds the canvas's
 // drawing does (`render::build_beside`).
 fn made(ctx: &egui::Context, path: &str) -> Made {
@@ -317,7 +317,7 @@ impl Home {
     // ground until the picture is there, and the screen stays quick. A picture made while a face of its text
     // was still being read is made once more when the face is there.
     // Agent: MAIN-THREAD; the texture is handed to egui here. SPAWNS at most one thread at a time
-    // (`pencraft-thumb`), which WAKES the UI when it is done; no file is read on this thread.
+    // (`quill-thumb`), which WAKES the UI when it is done; no file is read on this thread.
     fn tend_pictures(&mut self, ctx: &egui::Context) {
         let ready = !crate::fonts::pending();
         let Some((path, stamp)) =
@@ -332,7 +332,7 @@ impl Home {
             let _unheard = send.send(made(&ctx, &of));
             ctx.request_repaint();
         };
-        match std::thread::Builder::new().name("pencraft-thumb".to_owned()).spawn(work) {
+        match std::thread::Builder::new().name("quill-thumb".to_owned()).spawn(work) {
             Ok(_) => self.making = Some(Making { path, stamp, arrives }),
             Err(error) => {
                 // Human: without a thread the card stays without a picture; it is not asked for again.
@@ -639,7 +639,7 @@ fn design(path: &Path) -> Option<pen_doc::Document> {
 
 /// A small picture of everything in `doc`, which is saved at `path`; `None` when it is empty.
 // Human: the whole canvas, as zoom-to-fit would show it, at the size the largest card needs on this screen.
-// Agent: runs on the `pencraft-thumb` thread (see `made`); lays the document out and draws it, as an export does.
+// Agent: runs on the `quill-thumb` thread (see `made`); lays the document out and draws it, as an export does.
 fn picture(ctx: &egui::Context, doc: pen_doc::Document, path: Option<&Path>) -> Option<egui::ColorImage> {
     let mut editor = Editor::new(doc, path.map(Path::to_path_buf), 0);
     editor.refresh(&super::text_measure(ctx));
@@ -720,7 +720,7 @@ fn last_line(ui: &mut egui::Ui, palette: Palette) {
             ui.painter().galley(cap.center() - keys.size() / 2.0, keys, palette.muted);
         }
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            let version = concat!("Quill ", env!("CARGO_PKG_VERSION"), " · formerly Pencraft");
+            let version = concat!("Quill ", env!("CARGO_PKG_VERSION"));
             words(ui, version, FontId::proportional(HOME_SMALL_TEXT), palette.quiet);
         });
     });

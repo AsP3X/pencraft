@@ -12,13 +12,13 @@ its chat belongs to (the one in front when you send); what you have selected is 
   fails to answer, run `claude` once in a terminal to check that it is signed in.
 - **Grok** (when xAI's `grok` program is installed): uses your Grok sign-in (`grok login`). Grok takes its tool
   servers from its own settings, so add Quill there once: Settings → Agents → Grok → "Add Quill to
-  Grok" (it runs `grok mcp add pencraft -- <pencraft> mcp`). Only that server's tools are approved for the
+  Grok" (it runs `grok mcp add quill -- <quill> mcp`). Only that server's tools are approved for the
   chat. Grok reaches Quill the way an outside client does, so it works on the design in front, and pictures
   attached to a message are not passed on to it.
 - **Any other command-line agent** (Codex, Gemini CLI, OpenCode and the like): Settings → Agents → "Add
   command-line agent". Give its program and the arguments that make it answer one prompt and exit, with
   `{prompt}` where the message goes (for example `exec {prompt}`); what it prints is shown as its answer. Add
-  `pencraft mcp` to that program's own MCP servers (Settings → MCP has the lines) and allow it to use them
+  `quill mcp` to that program's own MCP servers (Settings → MCP has the lines) and allow it to use them
   without asking. Such a program keeps no session here, so each message retells the conversation so far.
 - **Anthropic API**: start Quill with `ANTHROPIC_API_KEY` set, or click the Anthropic card in Settings →
   Agents and enter your key (kept in the keychain).
@@ -140,38 +140,38 @@ The rest of this page is about AI clients outside Quill.
 
 ## Connect a client
 
-The client starts `pencraft mcp` and talks to it. Use the full path of the Quill program:
+The client starts `quill mcp` and talks to it. Use the full path of the Quill program:
 
 ```
-/path/to/Pencraft/app/target/release/pencraft
+/path/to/Quill/app/target/release/quill
 ```
 
 Claude Code:
 
 ```bash
-claude mcp add pencraft -- /path/to/Pencraft/app/target/release/pencraft mcp
+claude mcp add quill -- /path/to/Quill/app/target/release/quill mcp
 ```
 
 Codex (`~/.codex/config.toml`):
 
 ```toml
-[mcp_servers.pencraft]
-command = "/path/to/Pencraft/app/target/release/pencraft"
+[mcp_servers.quill]
+command = "/path/to/Quill/app/target/release/quill"
 args = ["mcp"]
 ```
 
 Cursor, Claude Desktop and most others (their MCP settings file):
 
 ```json
-{ "mcpServers": { "pencraft": { "command": "/path/to/Pencraft/app/target/release/pencraft", "args": ["mcp"] } } }
+{ "mcpServers": { "quill": { "command": "/path/to/Quill/app/target/release/quill", "args": ["mcp"] } } }
 ```
 
-A client that speaks MCP over HTTP can skip `pencraft mcp`: the address and the secret to send as
-`Authorization: Bearer <token>` are in `~/.pencraft/agent.json` while Quill runs (both change with every start).
+A client that speaks MCP over HTTP can skip `quill mcp`: the address and the secret to send as
+`Authorization: Bearer <token>` are in `~/.quill/agent.json` while Quill runs (both change with every start).
 
 ## What happens
 
-- If Quill isn't running, `pencraft mcp` starts it behind your other windows, without taking the keyboard.
+- If Quill isn't running, `quill mcp` starts it behind your other windows, without taking the keyboard.
 - Quill doesn't need to be in front. It answers while it is behind other windows, minimised or hidden.
 - When you look at it, you see the model work: what a call changes is shown a step at a time (a new layer
   appears, a change is made, a deleted layer goes), every layer it touches flashes at its turn, and a cursor moves to where it is working. The cursor is labelled "Agent"; Settings → General → Agents → "Agent cursor label" changes that
@@ -194,8 +194,8 @@ A client that speaks MCP over HTTP can skip `pencraft mcp`: the address and the 
 | `build_path` | Calculates exact path data: circles, rings, arcs, stars, rays and leaves, any path turned, mirrored or repeated round a centre, shapes combined into one outline (union, subtract, intersect), and a text's letters as outlines, so the model works no coordinates out by hand |
 | `measure_layers` | Measures what was drawn: the box and area of each shape, the narrowest gaps between shapes, and whether the whole is symmetric |
 | `select_layers` | Selects layers for you and brings them into view |
-| `open_document` | Opens a design file (`.quill`, `.pen` or an old `.pencraft`), or starts an empty document |
-| `save_document` | Saves the document as a `.quill` file, one file with its pictures and shader files in it, or saves it under a new path ending in `.quill`; a document opened from a `.pen` or `.pencraft` file is saved as the `.quill` file of the same name beside it |
+| `open_document` | Opens a design file (`.quill`, `.pen` or a bundle of an older version), or starts an empty document |
+| `save_document` | Saves the document as a `.quill` file, one file with its pictures and shader files in it, or saves it under a new path ending in `.quill`; a document opened from a `.pen` file or a bundle of an older version is saved as the `.quill` file of the same name beside it |
 | `export_document` | Writes the document as a `.pen` file, with the pictures and shader files it names copied beside it; a file already at that path is not replaced; the document stays where it is saved |
 | `export_layers` | Writes layers to a PNG, JPEG, WebP, PDF or SVG file |
 | `generate_image` | Has an image model make a picture from a description and gives back the file to use in an image fill, or puts it on a layer. Needs an image service (see Pictures) |
@@ -247,7 +247,7 @@ pictures, and a Google AI Pro subscription does not count for the API. Gemini's 
 
 A picture is saved as a file in the document's `images` folder (packed into the `.quill` file when you save), with a line in `images/credits.json`
 saying which service and model made it from which description. A document that has no file yet keeps its
-pictures in `~/.pencraft/images` until then; when it is saved, they are copied into its `images` folder with
+pictures in `~/.quill/images` until then; when it is saved, they are copied into its `images` folder with
 their credits, and the document names them from there. Saving a document under a new name in another folder
 copies the pictures it names from its own folder along. If `credits.json` can't be read (it is not valid JSON), the picture
 is not saved and the message says so; fix or remove the file and ask again. Quill never replaces it.
@@ -346,14 +346,14 @@ A model gets a skill in one of two ways, with the same text either way:
   Quill's tools are called:
 
   ```bash
-  pencraft skills install
+  quill skills install
   ```
 
   writes the skills to `~/.agents/skills/` (read by Codex, Cursor, Gemini CLI, OpenCode and GitHub Copilot)
-  and `~/.claude/skills/` (read by Claude Code). `pencraft skills install --project DIR` writes them into a
+  and `~/.claude/skills/` (read by Claude Code). `quill skills install --project DIR` writes them into a
   project's `.agents/skills/` and `.claude/skills/` instead; `--dir DIR` into any one folder (for example
-  `~/.cursor/skills`). Run it again after updating Quill. `pencraft skills` lists the skills;
-  `pencraft skills show liquid-glass` prints one.
+  `~/.cursor/skills`). Run it again after updating Quill. `quill skills` lists the skills;
+  `quill skills show liquid-glass` prints one.
 
 The skill still needs Quill's tools to do anything: connect the client as described above.
 
@@ -370,7 +370,7 @@ The skill still needs Quill's tools to do anything: connect the client as descri
 
 ## Safety
 
-The server listens on this computer only, serves only callers that show the secret from `~/.pencraft/agent.json`
+The server listens on this computer only, serves only callers that show the secret from `~/.quill/agent.json`
 (readable by you alone), and refuses requests from web pages. Turn it off in Settings → Agents →
 "Let AI models work on documents".
 

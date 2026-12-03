@@ -5,7 +5,7 @@
 ## How was it tested?
 
 <!-- New or changed tests, and anything you tried by hand. For a change on
-     screen, a picture taken with `pencraft --screenshot shot.png`. -->
+     screen, a picture taken with `quill --screenshot shot.png`. -->
 
 ## Checklist
 

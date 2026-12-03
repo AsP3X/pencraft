@@ -78,7 +78,7 @@ Reuse the document's variables and components instead of making new ones for the
 A mock of a phone or tablet app is the exception the other way: its screen always stands inside the device it is for (the body, the screen's corners, the status bar, the Dynamic Island or camera, the home indicator), as \"A screen on a device\" below says, unless the user asks for the screen alone. \
 A layer id followed by its name in quotes and brackets inside a message, like card2 (\"Card\"), is a layer the user pasted into the message to point at it: work on exactly those layers. \
 For real facts or wording use search_web and read_web_page; for a real photo use search_images, then download_image, and put the url it returns into an image fill. \
-Each message from the user starts with a note from the app in <pencraft_context> tags saying which document this chat works on (your tools work on it unless a call names another) and what is selected; \"this\" or \"the selection\" means those layers. \
+Each message from the user starts with a note from the app in <quill_context> tags saying which document this chat works on (your tools work on it unless a call names another) and what is selected; \"this\" or \"the selection\" means those layers. \
 Keep replies short and plain: a few sentences on what you made and what to look at, without lists of ids. The chat panel shows your words exactly as you write them, so use no Markdown of any kind: no asterisks for bold, no bullet or numbered lists, no headings, no backticks, no tables. \
 If a request is unclear in a way that changes the design, ask instead of guessing: with the ask_user tool when you have it (one to three short questions, each with two to four answers to pick from), then end your turn, since the answer comes as the user's next message; without that tool, ask one short question in your reply. \
 When you have finished something and there are clear next steps, you may offer two or three with ask_user's `suggestions`, each worded as the user would ask for it; offer none that only repeat what you did, and never one that means several of the others (\"Do both\", \"All of the above\"): the user can take all of them with one click. A suggestion is the user's to choose: never start on one yourself, and end your answer once you have offered them. \
@@ -1731,7 +1731,7 @@ mod tests {
     fn a_failed_call_keeps_the_reason_its_tool_gave() {
         let why = "Operation 0 failed: there is no layer with the id \"hero\". Nothing of this call was kept.";
         let mut chat = with_events(vec![
-            Event::Tool { id: "t1".to_owned(), name: "mcp__pencraft__edit_layers".to_owned() },
+            Event::Tool { id: "t1".to_owned(), name: "mcp__quill__edit_layers".to_owned() },
             Event::ToolInput { id: "t1".to_owned(), input: serde_json::json!({ "description": "darken the hero", "operations": [{}] }) },
             Event::ToolEnd { id: "t1".to_owned(), failed: true },
             Event::Tool { id: "t2".to_owned(), name: "read_layers".to_owned() },
@@ -2043,7 +2043,7 @@ mod tests {
             Event::Session("s1".to_owned()),
             Event::Text("I'll look ".to_owned()),
             Event::Text("first.".to_owned()),
-            Event::Tool { id: "t1".to_owned(), name: "mcp__pencraft__get_state".to_owned() },
+            Event::Tool { id: "t1".to_owned(), name: "mcp__quill__get_state".to_owned() },
             Event::ToolInput { id: "t1".to_owned(), input: serde_json::json!({}) },
             Event::ToolEnd { id: "t1".to_owned(), failed: false },
             Event::Tool { id: "t2".to_owned(), name: "get_state".to_owned() },
@@ -2231,7 +2231,7 @@ mod tests {
         let open = |chat: &Chat| asking(&chat.entries).map(|(_, asked)| asked.clone());
         let ask = |id: &str, input: Value| {
             vec![
-                Event::Tool { id: id.to_owned(), name: "mcp__pencraft__ask_user".to_owned() },
+                Event::Tool { id: id.to_owned(), name: "mcp__quill__ask_user".to_owned() },
                 Event::ToolInput { id: id.to_owned(), input },
                 Event::ToolEnd { id: id.to_owned(), failed: false },
             ]

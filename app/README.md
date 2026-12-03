@@ -16,11 +16,11 @@ the same shortcuts use Ctrl (⌥ is Alt, full screen is F11). The documentation 
 ## AI models
 
 The chat panel talks to Claude through the installed Claude Code program or a provider's API with your key.
-Any AI client that speaks MCP can read and change open documents through `pencraft mcp`, also while the app is in
+Any AI client that speaks MCP can read and change open documents through `quill mcp`, also while the app is in
 the background; touched layers flash and the model's cursor shows where it works. Setup: [AI.md](AI.md).
 
 Skills teach a model one kind of design each; they are in [`skills/`](skills/) and reach every client through
-`read_skill` or `pencraft skills install`. So far: [`liquid-glass`](skills/liquid-glass/SKILL.md) (Liquid Glass and
+`read_skill` or `quill skills install`. So far: [`liquid-glass`](skills/liquid-glass/SKILL.md) (Liquid Glass and
 frosted materials, with the `material` layer property and the `check_glass` tool),
 [`ui-components`](skills/ui-components/SKILL.md), [`devices`](skills/devices/SKILL.md) and
 [`logos`](skills/logos/SKILL.md) (a mark from one idea, constructed from a few exact paths, with its wordmark).

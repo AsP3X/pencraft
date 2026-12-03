@@ -41,9 +41,9 @@ pub const NOTE_COLOR: Rgba = Rgba { r: 0xfe, g: 0xe4, b: 0x84, a: 0xff };
 /// Contrast below which note text turns white.
 const NOTE_TEXT_CONTRAST: f32 = 4.6;
 /// Font families registered at start-up (see `fonts.rs`).
-pub const BOLD_FAMILY: &str = "pencraft-bold";
+pub const BOLD_FAMILY: &str = "quill-bold";
 /// See [`BOLD_FAMILY`].
-pub const ITALIC_FAMILY: &str = "pencraft-italic";
+pub const ITALIC_FAMILY: &str = "quill-italic";
 /// Corner radius of a browser node that sets none.
 pub const BROWSER_RADIUS: f32 = 16.0;
 /// Glyphs are laid out no larger than this many pixels of the screen (larger ones would fill egui's font atlas);
@@ -1043,7 +1043,7 @@ impl DisplayList {
         let (works, wake, showing, called_off) = (self.works.clone(), ctx.clone(), self.zoom_bucket == bucket, stop.clone());
         let at = bucket;
         let build = move || build_apart(&works, &frozen, &wake, &order, showing, &called_off, &send);
-        match std::thread::Builder::new().name("pencraft-build".to_owned()).spawn(build) {
+        match std::thread::Builder::new().name("quill-build".to_owned()).spawn(build) {
             // Starting it calls off the build that was being made, if there was one.
             Ok(_) => self.running = Some(Running { generation, stage, bucket: at, cover, stop, arrives }),
             Err(error) => {

@@ -578,30 +578,28 @@ mod tests {
 
     #[test]
     fn a_release_file_is_only_ever_asked_for_in_this_repository() {
-        assert_eq!(file_address(API, "AsP3X/pencraft", 42), "https://api.github.com/repos/AsP3X/pencraft/releases/assets/42");
+        assert_eq!(file_address(API, "AsP3X/quill", 42), "https://api.github.com/repos/AsP3X/quill/releases/assets/42");
         assert_eq!(file_address(API, "AsP3X/quill", 42), "https://api.github.com/repos/AsP3X/quill/releases/assets/42");
     }
 
     #[test]
     fn a_checksum_is_found_by_the_files_name() {
-        let sums = format!("{}  pencraft-9.1.0-x64.msi\n{ABC}  pencraft-9.1.0-setup.exe\n{} *pencraft-9.1.0.dmg\n", "0".repeat(64), "F".repeat(64));
-        assert_eq!(checksum_for(&sums, "pencraft-9.1.0-setup.exe").as_deref(), Some(ABC));
-        assert_eq!(checksum_for(&sums, "pencraft-9.1.0.dmg"), Some("f".repeat(64)));
+        let sums = format!("{}  quill-9.1.0-x64.msi\n{ABC}  quill-9.1.0-setup.exe\n{} *quill-9.1.0.dmg\n", "0".repeat(64), "F".repeat(64));
+        assert_eq!(checksum_for(&sums, "quill-9.1.0-setup.exe").as_deref(), Some(ABC));
+        assert_eq!(checksum_for(&sums, "quill-9.1.0.dmg"), Some("f".repeat(64)));
         assert_eq!(checksum_for(&sums, "setup.exe"), None);
-        assert_eq!(checksum_for("not-a-hash  pencraft-9.1.0-setup.exe", "pencraft-9.1.0-setup.exe"), None);
-        assert_eq!(checksum_for("", "pencraft-9.1.0-setup.exe"), None);
+        assert_eq!(checksum_for("not-a-hash  quill-9.1.0-setup.exe", "quill-9.1.0-setup.exe"), None);
+        assert_eq!(checksum_for("", "quill-9.1.0-setup.exe"), None);
     }
 
     #[test]
     fn a_checksum_is_read_from_what_the_systems_tool_prints() {
-        let certutil = format!(
-            "SHA256 hash of C:\\Temp\\pencraft-setup.exe:\r\n{}\r\nCertUtil: -hashfile command completed successfully.\r\n",
-            ABC.to_uppercase()
-        );
+        let certutil =
+            format!("SHA256 hash of C:\\Temp\\quill-setup.exe:\r\n{}\r\nCertUtil: -hashfile command completed successfully.\r\n", ABC.to_uppercase());
         assert_eq!(hash_in(&certutil).as_deref(), Some(ABC));
         let spaced: Vec<&str> = (0..32).map(|byte| &ABC[byte * 2..byte * 2 + 2]).collect();
         assert_eq!(hash_in(&format!("SHA256 hash of file x:\r\n{}\r\n", spaced.join(" "))).as_deref(), Some(ABC));
-        assert_eq!(hash_in(&format!("{ABC}  /tmp/pencraft.dmg\n")).as_deref(), Some(ABC));
+        assert_eq!(hash_in(&format!("{ABC}  /tmp/quill.dmg\n")).as_deref(), Some(ABC));
         assert_eq!(hash_in("certutil: file not found"), None);
     }
 
@@ -657,39 +655,39 @@ mod tests {
     #[cfg(any(windows, target_os = "macos"))]
     #[test]
     fn only_the_file_the_release_describes_is_kept() {
-        let to = folder("receive").join("pencraft-setup.exe");
-        let sums = format!("{ABC}  pencraft-9.1.0-setup.exe\n");
+        let to = folder("receive").join("quill-setup.exe");
+        let sums = format!("{ABC}  quill-9.1.0-setup.exe\n");
         let (address, server) = serve(vec![reply("200 OK", sums.as_bytes()), reply("200 OK", b"abc")]);
-        let order = Order { file: &address, sums: &address, name: "pencraft-9.1.0-setup.exe", proof: None };
+        let order = Order { file: &address, sums: &address, name: "quill-9.1.0-setup.exe", proof: None };
         receive(&order, &to, &Progress::default(), &|| None).unwrap();
         assert_eq!(std::fs::read(&to).unwrap(), b"abc");
         server.join().unwrap();
 
         // Human: another file under the same name is thrown away.
         let (address, server) = serve(vec![reply("200 OK", sums.as_bytes()), reply("200 OK", b"abd")]);
-        let order = Order { file: &address, sums: &address, name: "pencraft-9.1.0-setup.exe", proof: None };
+        let order = Order { file: &address, sums: &address, name: "quill-9.1.0-setup.exe", proof: None };
         assert!(receive(&order, &to, &Progress::default(), &|| None).unwrap_err().starts_with("The downloaded file is not the one"));
         assert!(!to.exists());
         server.join().unwrap();
 
         // Human: a release that says nothing about the file gets nothing downloaded.
         let (address, server) = serve(vec![reply("200 OK", b"")]);
-        let order = Order { file: &address, sums: &address, name: "pencraft-9.1.0-setup.exe", proof: None };
-        assert_eq!(receive(&order, &to, &Progress::default(), &|| None).unwrap_err(), "The release gives no checksum for pencraft-9.1.0-setup.exe.");
+        let order = Order { file: &address, sums: &address, name: "quill-9.1.0-setup.exe", proof: None };
+        assert_eq!(receive(&order, &to, &Progress::default(), &|| None).unwrap_err(), "The release gives no checksum for quill-9.1.0-setup.exe.");
         assert_eq!(server.join().unwrap().len(), 1);
     }
 
     // Human: two keys made for these tests and a signature the first made over the checksums below, as
     // `minisign -S -t "Quill 9.1.0"` writes it. Their secret halves were thrown away.
-    const KEY: &str = "RWRRdWlsbFRzQUkgZ4DaxaamZh4LiHmEirzY5ZF+AMXa1F9hvKfiWDlJ";
-    const OTHER_KEY: &str = "RWRRdWlsbFRzQnXk9XwybfG50Ao+hMED9PvAaLOyGCzQ+VyYL6oSh01c";
+    const KEY: &str = "RWQB3RrcR/EyQgDEYGrFKEHFbvT2n9LVUMOH7z8CMNbAFbScqar+XD99";
+    const OTHER_KEY: &str = "RWTGjypb9ctGCRDkx7wooq1qyAUPejpbS/1savLQUufn2gJfOsMMK+N6";
     const SIGNATURE: &str = "untrusted comment: signature from a key made for Quill's tests\n\
-        RURRdWlsbFRzQU9+Jg/TPpKs+pttu/HUuoRYvLjgFFoa4dSKQJvYAOnZV2cCZLAcrLjUN2BLX9fGmIfDicMbBy/YTlpt91g6IwE=\n\
+        RUQB3RrcR/EyQliS5uOgtz0BDufnQQ7CetwQfdoQzKSBCTtx0TlL+skK7xk8z2HIsrko1+VRlJ7R0KxrzbTfkWpHdfe/ezdfxAg=\n\
         trusted comment: Quill 9.1.0\n\
-        gFfbVc/GLLneJGKyiAuAS6DpfmdqJmFWTEv1GiVSxTwHpGSw25XGtcNMhChGIgHDeQmE7H7VDiq8UPuKrbz1Aw==\n";
+        UPEf4oMz/tyIOLA14PnXXXV0CzmegETUKpWk4LHJVnStZaKIyV2LdZU1S35Slvvf7tUPFZiAV+JydInUNnYNBw==\n";
 
     fn signed_sums() -> String {
-        format!("{ABC}  pencraft-9.1.0-setup.exe\n")
+        format!("{ABC}  quill-9.1.0-setup.exe\n")
     }
 
     #[test]
@@ -757,12 +755,12 @@ mod tests {
     #[cfg(any(windows, target_os = "macos"))]
     #[test]
     fn an_installer_is_only_asked_for_after_the_checksums_proved_to_be_ours() {
-        let to = folder("signed").join("pencraft-setup.exe");
+        let to = folder("signed").join("quill-setup.exe");
         let sums = signed_sums();
         let order = |address: &'static str, keys: &'static [&'static str], version: &'static str| Order {
             file: address,
             sums: address,
-            name: "pencraft-9.1.0-setup.exe",
+            name: "quill-9.1.0-setup.exe",
             proof: Some(Proof { signature: address, keys, version }),
         };
         let (address, server) = serve(vec![reply("200 OK", sums.as_bytes()), reply("200 OK", SIGNATURE.as_bytes()), reply("200 OK", b"abc")]);
@@ -789,8 +787,8 @@ mod tests {
 
     #[test]
     fn the_setup_wizard_runs_without_its_pages_and_starts_the_app_again() {
-        let command = Prepared::Setup(PathBuf::from("pencraft-setup.exe")).command(7);
-        assert_eq!(command.get_program(), "pencraft-setup.exe");
+        let command = Prepared::Setup(PathBuf::from("quill-setup.exe")).command(7);
+        assert_eq!(command.get_program(), "quill-setup.exe");
         assert_eq!(command.get_args().collect::<Vec<_>>(), ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/RELAUNCH", "/WAITPID=7"]);
     }
 

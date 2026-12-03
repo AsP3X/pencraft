@@ -70,7 +70,7 @@ pub struct Job<'a> {
 // Human: the programs keep their sessions by the folder they run in; one folder of its own keeps Quill's
 // chats together and away from the instructions of whatever project the app was started in.
 pub(super) fn folder() -> Option<std::path::PathBuf> {
-    let folder = std::env::temp_dir().join("pencraft-chat");
+    let folder = std::env::temp_dir().join(crate::legacy::OLD_CHAT_FOLDER);
     std::fs::create_dir_all(&folder).is_ok().then_some(folder)
 }
 
@@ -241,7 +241,7 @@ pub fn once(
         use std::os::windows::process::CommandExt as _;
         command.creation_flags(crate::link::CREATE_NO_WINDOW);
     }
-    let folder = std::env::temp_dir().join("pencraft-chat");
+    let folder = std::env::temp_dir().join(crate::legacy::OLD_CHAT_FOLDER);
     if std::fs::create_dir_all(&folder).is_ok() {
         command.current_dir(&folder);
     }

@@ -3,7 +3,7 @@ name: logos
 description: Design a logo in Quill the way an identity designer does, in any kind and rendering style - flat geometric, monoline, negative space, vintage badge and roundel, heraldic crest and coat of arms, seal with text round its rim, engraved, mascot and sports, hand-lettered, luxury monogram, gradient and dimensional, app icon, retro, art deco, mon, pixel and more - from one idea, constructed exactly, with detail built in order and a small version that holds at 24 pixels. Use whenever the user asks for a logo, a mark, a brand mark, a symbol, a wordmark, a logotype, a monogram, a lettermark, an emblem, a crest, a coat of arms, a badge, a seal, a signet, a mascot, a favicon or an app icon, or asks to improve, enrich or redraw one. Do not use for an illustration, a poster, an interface icon set, or a screen that merely shows a logo.
 license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "5"
 ---
 

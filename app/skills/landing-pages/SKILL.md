@@ -3,7 +3,7 @@ name: landing-pages
 description: Design a landing page, home page or marketing site in Quill that makes an argument for one product to one buyer - the hero, proof, feature sections, customer quote, pricing table, questions, closing call to action and footer, in an order that follows the argument, at web widths with a phone version. Use when the user asks for a landing page, a home page, a marketing or product website, a hero section, a pricing page or pricing table, a waitlist or launch page, a features, testimonial, FAQ or footer section, or "a website for" something. Do not use for the screens of an app or dashboard (the ui-components skill), social posts, ads or emails (the formats skill), a logo, or slides.
 license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "1"
 ---
 

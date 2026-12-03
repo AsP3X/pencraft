@@ -36,7 +36,7 @@ use crate::theme::{
 // Human: the app was renamed and its repository will be too. A copy installed before the move must find the
 // releases made after it, so it already asks the new repository, which answers "not there" until it exists
 // and has a release; from then on the old one is no longer asked.
-pub const REPOSITORIES: [&str; 2] = ["AsP3X/quill", "AsP3X/pencraft"];
+pub const REPOSITORIES: [&str; 2] = ["AsP3X/quill", "AsP3X/pencraft"]; // Transition (old name): remove in the cleanup release.
 /// The version of the running app, from `Cargo.toml`.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Where GitHub answers questions about repositories.
@@ -204,13 +204,13 @@ fn is_ours(address: &str, repository: &str) -> bool {
     plain && address.get(..start.len()).is_some_and(|head| head.eq_ignore_ascii_case(&start))
 }
 
-/// Whether a release file is the installer for 64-bit Windows: `pencraft-<version>-setup.exe`.
+/// Whether a release file is the installer for 64-bit Windows: `quill-<version>-setup.exe`.
 #[must_use]
 pub fn is_windows_installer(name: &str) -> bool {
     name.to_ascii_lowercase().ends_with("-setup.exe")
 }
 
-/// Whether a release file is the disk image for a Mac: `pencraft-<version>-macos-universal.dmg`.
+/// Whether a release file is the disk image for a Mac: `quill-<version>-macos-universal.dmg`.
 #[must_use]
 pub fn is_mac_image(name: &str) -> bool {
     name.to_ascii_lowercase().ends_with(".dmg")
@@ -323,7 +323,7 @@ fn get(address: &str, token: Option<&str>) -> Result<(u16, String), String> {
     let agent: ureq::Agent = ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(PATIENCE)).build().into();
     let mut request = agent
         .get(address)
-        .header("User-Agent", concat!("pencraft/", env!("CARGO_PKG_VERSION")))
+        .header("User-Agent", concat!("quill/", env!("CARGO_PKG_VERSION")))
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28");
     if let Some(token) = token {
@@ -1170,24 +1170,29 @@ mod tests {
     use std::cell::RefCell;
     use std::io::{Read as _, Write as _};
 
-    const NEWER: &str = r#"{
+    const NEWER_TEMPLATE: &str = r#"{
         "tag_name": "v9.1.0",
-        "html_url": "https://github.com/AsP3X/pencraft/releases/tag/v9.1.0",
+        "html_url": "https://github.com/{REPO}/releases/tag/v9.1.0",
         "body": "\n- New things\n",
         "assets": [
-            {"name": "pencraft-9.1.0-setup.exe", "browser_download_url": "https://github.com/AsP3X/pencraft/releases/download/v9.1.0/pencraft-9.1.0-setup.exe"},
-            {"name": "pencraft-9.1.0-x64.msi", "browser_download_url": "https://github.com/AsP3X/pencraft/releases/download/v9.1.0/pencraft-9.1.0-x64.msi"},
-            {"name": "pencraft-9.1.0-macos-universal.dmg", "browser_download_url": "https://github.com/AsP3X/pencraft/releases/download/v9.1.0/pencraft-9.1.0-macos-universal.dmg"},
-            {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/AsP3X/pencraft/releases/download/v9.1.0/SHA256SUMS.txt"},
-            {"name": "SHA256SUMS.txt.minisig", "browser_download_url": "https://github.com/AsP3X/pencraft/releases/download/v9.1.0/SHA256SUMS.txt.minisig"}
+            {"name": "quill-9.1.0-setup.exe", "browser_download_url": "https://github.com/{REPO}/releases/download/v9.1.0/quill-9.1.0-setup.exe"},
+            {"name": "quill-9.1.0-x64.msi", "browser_download_url": "https://github.com/{REPO}/releases/download/v9.1.0/quill-9.1.0-x64.msi"},
+            {"name": "quill-9.1.0-macos-universal.dmg", "browser_download_url": "https://github.com/{REPO}/releases/download/v9.1.0/quill-9.1.0-macos-universal.dmg"},
+            {"name": "SHA256SUMS.txt", "browser_download_url": "https://github.com/{REPO}/releases/download/v9.1.0/SHA256SUMS.txt"},
+            {"name": "SHA256SUMS.txt.minisig", "browser_download_url": "https://github.com/{REPO}/releases/download/v9.1.0/SHA256SUMS.txt.minisig"}
         ]
     }"#;
 
-    /// [`NEWER`] as GitHub gives it once published: every file with a number, the signature too.
+    /// [`NEWER_TEMPLATE`] as the repository Quill has been released from so far gives it.
+    fn newer() -> String {
+        NEWER_TEMPLATE.replace("{REPO}", OLD)
+    }
+
+    /// [`newer`] as GitHub gives it once published: every file with a number, the signature too.
     // Human: a copy that knows a release key passes over a release without a signature, so the tests that ask
     // GitHub for news need one that has it.
     fn published() -> String {
-        NEWER.replace(r#"{"name": "#, r#"{"id": 7, "size": 9, "name": "#)
+        newer().replace(r#"{"name": "#, r#"{"id": 7, "size": 9, "name": "#)
     }
 
     fn release(version: &str) -> Release {
@@ -1207,7 +1212,7 @@ mod tests {
     fn fetching() -> (Updates, Sender<Result<Prepared, String>>, Arc<Progress>) {
         let mut updates = Updates::new(true, false);
         let file = |name: &str| Some(ReleaseFile { id: 1, name: name.to_owned(), size: 3, repository: OLD });
-        updates.offered = Some(Release { installer: file("pencraft-9.1.0-setup.exe"), checksums: file(CHECKSUMS), ..release("9.1.0") });
+        updates.offered = Some(Release { installer: file("quill-9.1.0-setup.exe"), checksums: file(CHECKSUMS), ..release("9.1.0") });
         updates.place = Some(Place::Setup);
         let (send, result) = channel();
         let progress = Arc::new(Progress::of(3));
@@ -1233,20 +1238,20 @@ mod tests {
 
     #[test]
     fn a_release_names_its_version_its_notes_and_the_download_for_this_system() {
-        let release = parse_release(NEWER, OLD).unwrap();
+        let release = parse_release(&newer(), OLD).unwrap();
         assert_eq!(release.version, "9.1.0");
         assert_eq!(release.notes, "- New things");
         if cfg!(all(windows, target_arch = "x86_64")) {
-            assert!(release.download.ends_with("/pencraft-9.1.0-setup.exe"));
+            assert!(release.download.ends_with("/quill-9.1.0-setup.exe"));
         } else if cfg!(target_os = "macos") {
-            assert!(release.download.ends_with("/pencraft-9.1.0-macos-universal.dmg"));
+            assert!(release.download.ends_with("/quill-9.1.0-macos-universal.dmg"));
         } else {
             assert!(release.download.ends_with("/releases/tag/v9.1.0"));
         }
-        assert!(is_windows_installer("pencraft-9.1.0-setup.exe"));
-        assert!(!is_windows_installer("pencraft-9.1.0-x64.exe"));
-        assert!(!is_windows_installer("pencraft-9.1.0-x64.msi"));
-        assert!(is_mac_image("pencraft-9.1.0-macos-universal.dmg"));
+        assert!(is_windows_installer("quill-9.1.0-setup.exe"));
+        assert!(!is_windows_installer("quill-9.1.0-x64.exe"));
+        assert!(!is_windows_installer("quill-9.1.0-x64.msi"));
+        assert!(is_mac_image("quill-9.1.0-macos-universal.dmg"));
 
         // A release without files or notes still reads, and leads to the list of releases.
         let bare = parse_release(r#"{"tag_name": "v9.2.0"}"#, OLD).unwrap();
@@ -1268,25 +1273,25 @@ mod tests {
 
     #[test]
     fn a_release_names_the_files_an_update_in_place_needs() {
-        let numbered = NEWER.replace(r#"{"name": "#, r#"{"id": 7, "size": 9, "name": "#);
+        let numbered = newer().replace(r#"{"name": "#, r#"{"id": 7, "size": 9, "name": "#);
         let release = parse_release(&numbered, OLD).unwrap();
         assert_eq!(release.checksums, Some(ReleaseFile { id: 7, name: CHECKSUMS.to_owned(), size: 9, repository: OLD }));
         assert_eq!(release.signature, Some(ReleaseFile { id: 7, name: SIGNATURE.to_owned(), size: 9, repository: OLD }));
         if cfg!(all(windows, target_arch = "x86_64")) {
-            assert_eq!(release.installer.unwrap().name, "pencraft-9.1.0-setup.exe");
+            assert_eq!(release.installer.unwrap().name, "quill-9.1.0-setup.exe");
         } else if cfg!(target_os = "macos") {
-            assert_eq!(release.installer.unwrap().name, "pencraft-9.1.0-macos-universal.dmg");
+            assert_eq!(release.installer.unwrap().name, "quill-9.1.0-macos-universal.dmg");
         } else {
             assert_eq!(release.installer, None);
         }
         // Human: files GitHub gave no number can't be asked for.
-        let release = parse_release(NEWER, OLD).unwrap();
+        let release = parse_release(&newer(), OLD).unwrap();
         assert_eq!((release.installer, release.checksums), (None, None));
     }
 
     #[test]
     fn a_release_whose_checksums_are_not_signed_is_not_offered_once_signatures_are_checked() {
-        let numbered = NEWER.replace(r#"{"name": "#, r#"{"id": 7, "size": 9, "name": "#);
+        let numbered = newer().replace(r#"{"name": "#, r#"{"id": 7, "size": 9, "name": "#);
         let signed = parse_release(&numbered, OLD).unwrap();
         let unsigned = Release { signature: None, ..signed.clone() };
         assert_eq!(shown(signed.clone(), "0.1.0", true), Some(signed.clone()));
@@ -1318,7 +1323,7 @@ mod tests {
         let ctx = egui::Context::default();
         let (mut updates, send, _progress) = fetching();
         assert_eq!(updates.fetched(), None);
-        let prepared = Prepared::Setup(std::path::PathBuf::from("pencraft-setup.exe"));
+        let prepared = Prepared::Setup(std::path::PathBuf::from("quill-setup.exe"));
         send.send(Ok(prepared.clone())).unwrap();
         assert_eq!(updates.fetched(), None);
         assert_eq!(updates.show(&ctx, crate::theme::palette(true), false), Some(Answer::Install(prepared.clone())));
@@ -1362,16 +1367,16 @@ mod tests {
 
     #[test]
     fn the_browser_is_only_sent_to_this_repository() {
-        assert!(is_ours("https://github.com/AsP3X/pencraft/releases/tag/v9.1.0", OLD));
-        assert!(is_ours("https://github.com/asp3x/Pencraft/releases/download/v9.1.0/pencraft-9.1.0-setup.exe", OLD));
+        assert!(is_ours(&format!("https://github.com/{OLD}/releases/tag/v9.1.0"), OLD));
+        assert!(is_ours(&format!("https://github.com/{}/releases/download/v9.1.0/quill-9.1.0-setup.exe", OLD.to_uppercase()), OLD));
         assert!(!is_ours("https://github.com/someone/else/releases/tag/v9.1.0", OLD));
-        assert!(!is_ours("https://github.com/AsP3X/pencraft-evil/releases", OLD));
-        assert!(!is_ours("http://github.com/AsP3X/pencraft/releases", OLD));
-        assert!(!is_ours("https://github.com/AsP3X/pencraft/releases?x=1 & calc.exe", OLD));
+        assert!(!is_ours(&format!("https://github.com/{OLD}-evil/releases"), OLD));
+        assert!(!is_ours(&format!("http://github.com/{OLD}/releases"), OLD));
+        assert!(!is_ours(&format!("https://github.com/{OLD}/releases?x=1 & calc.exe"), OLD));
         assert!(!is_ours("file:///C:/Windows/System32/calc.exe", OLD));
         let elsewhere = r#"{"tag_name": "v9.1.0", "html_url": "https://example.com/get", "assets": [
-            {"name": "pencraft-9.1.0-setup.exe", "browser_download_url": "https://example.com/pencraft-9.1.0-setup.exe"},
-            {"name": "pencraft-9.1.0-macos-universal.dmg", "browser_download_url": "https://example.com/pencraft.dmg"}]}"#;
+            {"name": "quill-9.1.0-setup.exe", "browser_download_url": "https://example.com/quill-9.1.0-setup.exe"},
+            {"name": "quill-9.1.0-macos-universal.dmg", "browser_download_url": "https://example.com/quill.dmg"}]}"#;
         assert_eq!(parse_release(elsewhere, OLD).unwrap().download, releases_page(OLD));
     }
 
@@ -1388,7 +1393,7 @@ mod tests {
         assert_eq!(*asked.borrow(), vec![format!("https://api/repos/{NEW}/releases/latest"), format!("https://api/repos/{OLD}/releases/latest")]);
 
         // Human: after it the new one answers, its files are asked for there, and the old one is left alone.
-        let moved = NEWER.replace("AsP3X/pencraft", NEW).replace(r#"{"name": "#, r#"{"id": 7, "name": "#);
+        let moved = newer().replace(OLD, NEW).replace(r#"{"name": "#, r#"{"id": 7, "name": "#);
         let after =
             |address: &str, _: Option<&str>| if address.contains(NEW) { Ok((200, moved.clone())) } else { Err("the old one was asked".to_owned()) };
         let release = newest("9.0.9", "https://api", &after, &|| None).unwrap().unwrap();
@@ -1404,7 +1409,7 @@ mod tests {
         assert_eq!(newest("0.1.0", "https://api", &|_, _| Ok((404, String::new())), &|| None).unwrap(), None);
         assert!(newest("0.1.0", "https://api", &|_, _| Err("offline".to_owned()), &|| None).is_err());
         // Human: an answer that is not "not there" ends the look, so a refusal is not papered over by the old one.
-        let refused = |address: &str, _: Option<&str>| Ok(if address.contains(NEW) { (403, String::new()) } else { (200, NEWER.to_owned()) });
+        let refused = |address: &str, _: Option<&str>| Ok(if address.contains(NEW) { (403, String::new()) } else { (200, newer()) });
         assert_eq!(newest("0.1.0", "https://api", &refused, &|| None).unwrap_err(), "GitHub answered 403");
     }
 
@@ -1480,7 +1485,7 @@ mod tests {
         let (address, server) = serve_once("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok");
         assert_eq!(get(&address, Some("secret")).unwrap(), (200, "ok".to_owned()));
         let asked = server.join().unwrap();
-        assert!(asked.contains(&format!("user-agent: pencraft/{VERSION}")));
+        assert!(asked.contains(&format!("user-agent: quill/{VERSION}")));
         assert!(asked.contains("accept: application/vnd.github+json"));
         assert!(asked.contains("authorization: bearer secret"));
 
@@ -1688,7 +1693,7 @@ mod tests {
         assert_eq!(draw(&mut updates), None);
         updates.stage = Stage::Offered;
         assert_eq!(draw(&mut updates), None);
-        updates.stage = Stage::Ready(Prepared::Setup(std::path::PathBuf::from("pencraft-setup.exe")));
+        updates.stage = Stage::Ready(Prepared::Setup(std::path::PathBuf::from("quill-setup.exe")));
         assert_eq!(draw(&mut updates), None);
         drop(send);
     }

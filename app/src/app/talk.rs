@@ -456,13 +456,13 @@ impl App {
             } else {
                 "This chat has no document of its own yet. get_state lists the open ones; open_document opens or starts one."
             };
-            return format!("<pencraft_context>\n{open}\n</pencraft_context>");
+            return format!("<quill_context>\n{open}\n</quill_context>");
         };
         let file = editor.path.as_ref().map_or_else(|| "not saved to a file yet".to_owned(), |path| path.display().to_string());
         let selected: Vec<String> =
             editor.selection.iter().filter_map(|id| editor.scene_node(id).map(|scene| format!("\"{}\" ({id})", scene.node.display_name()))).collect();
         let selection = if selected.is_empty() { "Nothing is selected.".to_owned() } else { format!("Selected layers: {}.", selected.join(", ")) };
-        format!("<pencraft_context>\nThis chat's document: \"{}\" ({file}).\n{selection}\n</pencraft_context>", editor.title())
+        format!("<quill_context>\nThis chat's document: \"{}\" ({file}).\n{selection}\n</quill_context>", editor.title())
     }
 
     /// Asks which files to attach to the message being written.

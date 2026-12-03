@@ -3,7 +3,7 @@
 //! A skill is a folder in the open Agent Skills layout (`app/skills/<name>/SKILL.md` with `name` and
 //! `description` up front, and reference files beside it). The folders are built into the program, so every
 //! way a model reaches a skill gives it the same text: the `list_skills` and `read_skill` tools, the index in
-//! the guide, and the copies `pencraft skills install` writes where AI clients look for skills.
+//! the guide, and the copies `quill skills install` writes where AI clients look for skills.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -17,7 +17,7 @@ const MAIN: &str = "SKILL.md";
 // Cursor, Gemini CLI, OpenCode and GitHub Copilot; `.claude/skills` by Claude Code (and Cursor, OpenCode and
 // VS Code too). Two copies reach all of them.
 const PLACES: [(&str, &str); 2] = [(".agents/skills", "Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot"), (".claude/skills", "Claude Code")];
-const USAGE: &str = "usage: pencraft skills                      list the skills\n       pencraft skills show NAME [FILE]     print a skill's main file, or one of its other files\n       pencraft skills install [--project DIR | --dir DIR]\n                                            write the skills where AI clients look for them: in your home\n                                            folder, in a project's folder, or into one folder you name";
+const USAGE: &str = "usage: quill skills                      list the skills\n       quill skills show NAME [FILE]     print a skill's main file, or one of its other files\n       quill skills install [--project DIR | --dir DIR]\n                                            write the skills where AI clients look for them: in your home\n                                            folder, in a project's folder, or into one folder you name";
 
 /// One skill: its name and its files.
 pub struct Skill {
@@ -211,7 +211,7 @@ fn home() -> Option<PathBuf> {
     std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from)
 }
 
-/// `pencraft skills ...`: lists the skills, prints one, or writes them where AI clients look for skills.
+/// `quill skills ...`: lists the skills, prints one, or writes them where AI clients look for skills.
 // Agent: WRITES only for `install`, and only into the skills folders it then names.
 #[must_use]
 pub fn command(args: &[String]) -> ExitCode {
@@ -239,7 +239,7 @@ pub fn command(args: &[String]) -> ExitCode {
                 (Some("--project"), Some(folder)) => PLACES.iter().map(|(place, who)| (Path::new(folder).join(place), *who)).collect(),
                 _ => {
                     let Some(home) = home() else {
-                        complain("Couldn't find your home folder. Name a folder: pencraft skills install --dir DIR");
+                        complain("Couldn't find your home folder. Name a folder: quill skills install --dir DIR");
                         return ExitCode::from(2);
                     };
                     PLACES.iter().map(|(place, who)| (home.join(place), *who)).collect()

@@ -302,7 +302,7 @@ mod tests {
     }
 
     fn folder(name: &str) -> PathBuf {
-        let folder = std::env::temp_dir().join(format!("pencraft-store-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-store-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         folder

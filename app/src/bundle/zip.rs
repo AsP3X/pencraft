@@ -1,4 +1,4 @@
-//! The zip container of an old `.pencraft` bundle: files by name, deflated or stored, read in memory.
+//! The zip container of a bundle older versions wrote: files by name, deflated or stored, read in memory.
 //!
 //! Only what a bundle needed: no zip64 (4 GB and 65 535 files at most), no encryption, no multi-part archives.
 //! Archives other programs made read too, when they stay inside that (Finder, Explorer, `zip`).

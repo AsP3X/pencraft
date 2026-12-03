@@ -28,7 +28,7 @@ use crate::link::Call;
 /// The tools that reach out to the web, which one switch in the settings turns off together.
 pub const TOOLS: [&str; 4] = ["search_web", "read_web_page", "search_images", "download_image"];
 /// Who the requests say they are from. Search pages only answer something that looks like a browser.
-const AGENT: &str = "Mozilla/5.0 (compatible; Pencraft/0.1; desktop design app)";
+const AGENT: &str = "Mozilla/5.0 (compatible; Quill/0.1; desktop design app)";
 /// The most results a search gives, and how many it gives when the model names no number.
 const MOST_RESULTS: u64 = 20;
 /// See [`MOST_RESULTS`].
@@ -450,7 +450,7 @@ impl Guard {
         let (send, arrives) = std::sync::mpsc::sync_channel(1);
         let (lookup, name) = (self.lookup.clone(), host.to_owned());
         // The answer of a look-up that took too long is dropped with the channel.
-        let asked = std::thread::Builder::new().name("pencraft-lookup".to_owned()).spawn(move || drop(send.send(lookup.addresses(&name, port))));
+        let asked = std::thread::Builder::new().name("quill-lookup".to_owned()).spawn(move || drop(send.send(lookup.addresses(&name, port))));
         if let Err(error) = asked {
             return Ok(Err(error));
         }
@@ -950,7 +950,7 @@ mod tests {
     #[test]
     #[ignore = "reaches out to the web"]
     fn the_real_web_answers_all_four_tools() {
-        let folder = std::env::temp_dir().join(format!("pencraft-web-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-web-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let file = folder.join("site.pen");
         let target = Some(file.as_path());

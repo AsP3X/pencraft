@@ -492,10 +492,10 @@ mod tests {
             Err("Studio's API key couldn't be found: the keychain answered \"No matching entry found\". Add it again in Settings → Images."
                 .to_owned())
         );
-        let unset = Ready { name: "Gemini".to_owned(), key: KeyFrom::Environment("PENCRAFT_TEST_NO_SUCH_KEY"), ..ready[0].clone() };
+        let unset = Ready { name: "Gemini".to_owned(), key: KeyFrom::Environment("QUILL_TEST_NO_SUCH_KEY"), ..ready[0].clone() };
         assert_eq!(
             key(&unset, &Kept("")).map_err(|failure| failure.sentence(&unset.name)).map(|_| ()),
-            Err("Gemini's API key couldn't be found: the PENCRAFT_TEST_NO_SUCH_KEY environment variable is no longer set.".to_owned())
+            Err("Gemini's API key couldn't be found: the QUILL_TEST_NO_SUCH_KEY environment variable is no longer set.".to_owned())
         );
     }
 

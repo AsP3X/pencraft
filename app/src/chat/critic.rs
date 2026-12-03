@@ -208,7 +208,7 @@ pub fn follow_up(changes: &str, logo: bool, proof: bool) -> String {
         (false, false) => WORK_IN,
     };
     format!(
-        "<pencraft_review>\nBefore your design goes to the user, a reviewer who did not make it looked at a picture of it. This is what the reviewer wants changed:\n{changes}\n</pencraft_review>\n{work_in} Check the result with a screenshot. Then tell the user in two or three plain sentences what the design is now, without mentioning the review."
+        "<quill_review>\nBefore your design goes to the user, a reviewer who did not make it looked at a picture of it. This is what the reviewer wants changed:\n{changes}\n</quill_review>\n{work_in} Check the result with a screenshot. Then tell the user in two or three plain sentences what the design is now, without mentioning the review."
     )
 }
 
@@ -233,7 +233,7 @@ Drop the icons."
             Some("Drop the icons.".to_owned())
         );
         assert_eq!(changes("REVISE"), None);
-        assert!(follow_up("Drop the icons.", false, false).contains("Drop the icons.\n</pencraft_review>\nMake these changes now."));
+        assert!(follow_up("Drop the icons.", false, false).contains("Drop the icons.\n</quill_review>\nMake these changes now."));
         // A logo's idea stays the designer's: the reviewer's own mark is not taken over.
         assert!(follow_up("The idea is anyone's.", true, false).contains("do not take over a mark the reviewer describes"));
     }

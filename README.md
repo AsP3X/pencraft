@@ -2,17 +2,17 @@
 
 # Quill
 
-[![CI](https://github.com/AsP3X/pencraft/actions/workflows/ci.yml/badge.svg)](https://github.com/AsP3X/pencraft/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/AsP3X/pencraft)](https://github.com/AsP3X/pencraft/releases/latest)
+[![CI](https://github.com/AsP3X/quill/actions/workflows/ci.yml/badge.svg)](https://github.com/AsP3X/quill/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/AsP3X/quill)](https://github.com/AsP3X/quill/releases/latest)
 [![License: Apache-2.0 with Commons Clause](https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-blue)](#license)
 
-Quill (formerly Pencraft) is a canvas design editor, written in Rust. It opens
+Quill is a canvas design editor, written in Rust. It opens
 `.pen` files. You
 draw frames, shapes, text and paths on an endless canvas, turn layers into
 components, lay them out in rows and columns, and export them as PNG, JPEG,
 WebP, PDF or SVG. An AI assistant is built in: it works on the document in
 front of you, and any AI client that speaks MCP can do the same through
-`pencraft mcp`.
+`quill mcp`.
 
 It runs on Windows and macOS.
 
@@ -27,7 +27,7 @@ It runs on Windows and macOS.
 - **Reads and writes `.pen` files faithfully.** It opens them and exports
   them (File › Export .pen File…). Keys Quill does not know survive, and
   a file Quill wrote is byte for byte the same when it is read and
-  written again. Quill adds one key of its own, `pencraft`,
+  written again. Quill adds one key of its own, `quill`,
   which says what the design uses that only Quill draws.
 - **One file per design.** Save writes a `.quill` file that holds the design
   with its pictures and shader files, to send or to keep. A `.pen` file you
@@ -36,7 +36,7 @@ It runs on Windows and macOS.
 - **An assistant in the app.** The chat talks to Claude through the
   installed Claude Code program or a provider's API with your key, and a
   second model can review each finished design.
-- **A door for other AI clients.** `pencraft mcp` lets Claude Code, Cursor,
+- **A door for other AI clients.** `quill mcp` lets Claude Code, Cursor,
   Codex and others read and change open documents, also while Quill is in
   the background. See [app/AI.md](app/AI.md).
 - **Updates itself.** When a newer release is out, a card in the app shows
@@ -44,14 +44,14 @@ It runs on Windows and macOS.
 
 ## Install
 
-Download from the [latest release](https://github.com/AsP3X/pencraft/releases/latest):
+Download from the [latest release](https://github.com/AsP3X/quill/releases/latest):
 
 | File | Use it when |
 |---|---|
-| `pencraft-<version>-setup.exe` | Windows 10 or 11, 64-bit. A setup wizard that can install for you only, without administrator rights. **Recommended on Windows.** |
-| `pencraft-<version>-x64.msi` | Windows, for all users: a Windows Installer package, for example to deploy it. |
-| `pencraft-<version>-x64.exe` | Windows, just the program. Put it anywhere and run it. |
-| `pencraft-<version>-macos-universal.dmg` | macOS 11 or newer, Apple Silicon and Intel. Open it and drag the app to Applications; it is still named Pencraft there, so that copies already installed keep updating. |
+| `quill-<version>-setup.exe` | Windows 10 or 11, 64-bit. A setup wizard that can install for you only, without administrator rights. **Recommended on Windows.** |
+| `quill-<version>-x64.msi` | Windows, for all users: a Windows Installer package, for example to deploy it. |
+| `quill-<version>-x64.exe` | Windows, just the program. Put it anywhere and run it. |
+| `quill-<version>-macos-universal.dmg` | macOS 11 or newer, Apple Silicon and Intel. Open it and drag the app to Applications; copies installed under an older version's name are moved to the new name when they update. |
 
 Each release lists the SHA-256 of its files in `SHA256SUMS.txt`, which is
 signed in `SHA256SUMS.txt.minisig` ([minisign](https://jedisct1.github.io/minisign/)).
@@ -108,7 +108,7 @@ off **Settings → General → Look for new versions**, or start with
 ## Documentation
 
 - [The app](app/README.md): command line, project layout
-- [AI models](app/AI.md): the chat, providers, and `pencraft mcp`
+- [AI models](app/AI.md): the chat, providers, and `quill mcp`
 - [Mechanics](app/MECHANICS.md): every rule and number Quill uses
 - [Building](docs/BUILDING.md): building from source, the checks, installers
 - [Releasing](docs/RELEASING.md): how a release is made and how the update check works

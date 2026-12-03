@@ -27,6 +27,9 @@ pub const OLD_ENDING: &str = "pencraft";
 pub const OLD_FOLDER: &str = ".pencraft";
 /// The home folder's data folder now.
 pub const NEW_FOLDER: &str = ".quill";
+/// The folder in the temporary folder where the chat's programs run. Claude Code keeps its sessions by the folder, so
+/// the name stays during the transition and chats started in older versions can be continued.
+pub const OLD_CHAT_FOLDER: &str = "pencraft-chat";
 /// The Mac app of older versions.
 pub const OLD_BUNDLE: &str = "Pencraft.app";
 /// The app ID of older versions, which names the window state and preferences macOS kept for them.

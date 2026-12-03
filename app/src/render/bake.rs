@@ -243,7 +243,7 @@ fn workers() -> Option<&'static std::sync::mpsc::Sender<Task>> {
                     }
                 }
             };
-            match std::thread::Builder::new().name("pencraft-bake".to_owned()).spawn(work) {
+            match std::thread::Builder::new().name("quill-bake".to_owned()).spawn(work) {
                 Ok(_) => started += 1,
                 Err(error) => log::warn!("no thread to make effect pictures on: {error}"),
             }

@@ -14,7 +14,7 @@
 // [`BUDGET`]; past it, the ones used longest ago go, never one that is on the canvas now. A picture that
 // went is read again when it is next asked for.
 // Agent: one thread at a time (RefCell): the display list keeps the store behind its lock. Decoding SPAWNS
-// up to [`WORKERS`] threads named `pencraft-picture`, which live as long as the store and READ the files;
+// up to [`WORKERS`] threads named `quill-picture`, which live as long as the store and READ the files;
 // each tells the context to draw again when a picture is ready. Textures are made by whoever takes the
 // pictures in ([`ImageStore::get`], [`ImageStore::take_in`]), through the context.
 
@@ -306,7 +306,7 @@ fn start_readers(ctx: &egui::Context, arrivals: &Arc<AtomicU64>) -> Option<Reade
                 wake.request_repaint();
             }
         };
-        match std::thread::Builder::new().name("pencraft-picture".to_owned()).spawn(work) {
+        match std::thread::Builder::new().name("quill-picture".to_owned()).spawn(work) {
             Ok(_) => started += 1,
             Err(error) => log::warn!("couldn't start a thread to read pictures: {error}"),
         }
@@ -541,7 +541,7 @@ mod tests {
 
     #[test]
     fn a_picture_file_decodes_with_its_size_and_a_broken_one_is_refused() {
-        let folder = std::env::temp_dir().join(format!("pencraft-images-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-images-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let good = folder.join("two-by-one.png");
         image::RgbaImage::from_raw(2, 1, vec![255, 0, 0, 255, 0, 0, 255, 128]).unwrap().save(&good).unwrap();

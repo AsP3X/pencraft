@@ -236,7 +236,7 @@ mod tests {
     use super::*;
 
     fn folder(name: &str) -> std::path::PathBuf {
-        let folder = std::env::temp_dir().join(format!("pencraft-attach-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-attach-{name}-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         folder
     }

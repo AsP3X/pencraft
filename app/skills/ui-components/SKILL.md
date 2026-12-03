@@ -3,7 +3,7 @@ name: ui-components
 description: Design standard interface components in Quill the way the common component libraries build them - buttons, inputs, selects, checkboxes, switches, tabs, cards, tables, dialogs, menus, popovers, tooltips, toasts, drawers and command palettes, a sidebar and top bar, calendars and date fields, data tables, the parts of an AI chat, and whole screens such as a dashboard, a sign-in page or an inbox, with their sizes, tokens, states and placement. Use when the user asks for a component, a component set, a design system or UI kit, a form, a settings screen or dialog, a dashboard, an admin or app screen, a chat with an assistant, names shadcn/ui, Radix, Base UI, Sonner, Vaul or cmdk, or asks for standard, default or plain controls, or for the states of a control. Do not use for glass or translucent surfaces (the liquid-glass skill), nor for posters, landing pages and other designs with a look of their own.
 license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "1"
 ---
 

@@ -714,7 +714,7 @@
    "source": "Quill's own rule (src/link.rs)"
   },
   {
-   "name": "wait for the app to start from pencraft mcp, s",
+   "name": "wait for the app to start from quill mcp, s",
    "group": "ai",
    "value": 20,
    "source": "Quill's own rule (src/link.rs)"

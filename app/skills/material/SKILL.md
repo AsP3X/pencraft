@@ -3,7 +3,7 @@ name: material
 description: Design Android and Material Design interfaces in Quill to Google's Material 3 Expressive specification - colour roles, the type scale, shape, elevation and state layers, and components at their real sizes (buttons and button groups, FAB, icon buttons, chips, cards, text fields, switches, checkboxes, sliders, lists, top app bar, navigation bar and rail, search bar, tabs, dialogs, bottom sheets, snackbars), with a ready Android phone screen. Use when the user asks for an Android app or screen, names Material, Material Design, Material 3, Material You, M3 Expressive, Jetpack Compose, Pixel or Google's design system, or wants a FAB, a navigation bar, chips or a snackbar. Do not use for iPhone or Apple designs (the liquid-glass and devices skills), nor for web components in the manner of shadcn or Radix (the ui-components skill).
 license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "1"
 ---
 

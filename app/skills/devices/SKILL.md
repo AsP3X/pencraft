@@ -3,7 +3,7 @@ name: devices
 description: Show an app's screen inside the phone or tablet it is for - an iPhone with its real status bar, Dynamic Island, home indicator and side buttons, an Android phone or an iPad - built from a ready template of Quill layers. Use whenever the user asks for a mock, mockup, prototype or screen of a phone or tablet app, or names an iPhone, iPad or Android phone, even when the request does not say device or frame. Do not use for an app icon, a logo, one component on its own, or when the user asks for the screen alone.
 license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "1"
 ---
 

@@ -337,7 +337,7 @@ mod tests {
 
     /// A folder of its own for the test `name`, empty.
     fn folder(name: &str) -> PathBuf {
-        let folder = std::env::temp_dir().join(format!("pencraft-sources-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-sources-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         folder
@@ -409,7 +409,7 @@ mod tests {
 
     #[test]
     fn a_file_that_is_missing_or_not_a_picture_is_named() {
-        let missing = std::env::temp_dir().join("pencraft-no-such-picture.png");
+        let missing = std::env::temp_dir().join("quill-no-such-picture.png");
         let why = prepare(&[Take::file(missing.clone(), true, None)]).unwrap_err();
         assert_eq!(why, format!("There is no picture file at {}.", missing.display()));
         // Human: a layer's fill whose file is gone, or isn't a picture, is said of the layer.

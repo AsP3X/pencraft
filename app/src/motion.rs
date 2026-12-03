@@ -164,7 +164,7 @@ fn asking(wake: &egui::Context) -> Option<mpsc::Receiver<bool>> {
         drop(send);
         wake.request_repaint();
     };
-    match std::thread::Builder::new().name("pencraft-motion".to_owned()).spawn(work) {
+    match std::thread::Builder::new().name("quill-motion".to_owned()).spawn(work) {
         Ok(_) => Some(arrives),
         Err(error) => {
             log::warn!("couldn't ask the system whether it wants less motion: {error}");

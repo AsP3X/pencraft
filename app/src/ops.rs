@@ -1668,7 +1668,7 @@ mod tests {
 
     #[test]
     fn a_picture_file_comes_in_as_a_rectangle_filled_with_it() {
-        let folder = std::env::temp_dir().join(format!("pencraft-import-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-import-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         image::RgbaImage::from_pixel(40, 20, image::Rgba([255, 0, 0, 255])).save(folder.join("red.png")).unwrap();
         std::fs::write(
