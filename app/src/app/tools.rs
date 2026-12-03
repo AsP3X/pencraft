@@ -263,6 +263,26 @@ impl App {
         }
         self.settle_fonts(ctx);
         for (call, since) in calls {
+            // Human: while an older version keeps the app from continuing, files handed over wait for the gate
+            // to open, and tools answer that Quill is waiting (the chat's own calls come this way, not through
+            // the server). While the first search runs, the calls wait for its answer.
+            if !self.gate.is_open() {
+                // Transition (old name): remove in the cleanup release.
+                if call.tool == crate::link::OPEN {
+                    let paths = call.arguments.get("paths").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
+                    self.held.extend(paths.map(std::path::PathBuf::from));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+                    // A second Quill that stopped waiting has gone; there is no one to tell.
+                    let _ = call.reply.send(Ok(Vec::new()));
+                } else if self.gate.gate == super::gate::Gate::Checking {
+                    self.waiting.push((call, since));
+                } else {
+                    // A client that stopped waiting has gone; there is no one to tell.
+                    let _ = call.reply.send(Err(crate::link::WAITING.to_owned()));
+                }
+                continue;
+            }
             // Human: files a second Quill passes on are the user's own doing, whatever the settings say
             // about AI models: they open in tabs and the window comes to the front.
             if call.tool == crate::link::OPEN {

@@ -11,6 +11,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, TcpStream};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -53,6 +54,8 @@ const SERVER_NAME: &str = "quill";
 /// The message a second Quill sends the running one to have it open files ([`hand_over`]), and the name
 /// its [`Call`] has in the app. No tool of this name is offered to models.
 pub const OPEN: &str = "quill/open";
+/// What a tool call is answered while an older version keeps Quill from continuing (`app::gate`).
+pub const WAITING: &str = "Quill is waiting for an older version to be removed; the Quill window says how."; // Transition (old name): remove in the cleanup release.
 
 /// One tool call on its way to the app.
 pub struct Call {
@@ -88,6 +91,8 @@ pub struct Server {
     pub token: String,
     /// The tools the user has turned off, which clients aren't told of; the app keeps it as the settings say.
     pub off: Arc<Mutex<Vec<String>>>,
+    /// Whether tool calls are refused, while an older version keeps Quill from continuing; the app sets it.
+    pub blocked: Arc<AtomicBool>, // Transition (old name): remove in the cleanup release.
 }
 
 /// Where the server's address and secret are written: `~/.quill/agent.json`.
@@ -147,15 +152,17 @@ pub fn start(send: Sender<Call>, wake: impl Fn() + Send + Sync + 'static) -> std
         }
     })?;
     let off = Arc::new(Mutex::new(Vec::new()));
+    let blocked = Arc::new(AtomicBool::new(false));
     let shared = Arc::new(Shared {
         token: token.clone(),
         send: Mutex::new(send),
         client: Mutex::new("AI".to_owned()),
         off: off.clone(),
+        blocked: blocked.clone(),
         wake: Box::new(wake),
     });
     std::thread::Builder::new().name("ai-link".to_owned()).spawn(move || listen(&listener, &shared, PACE))?;
-    Ok(Server { port, token, off })
+    Ok(Server { port, token, off, blocked })
 }
 
 /// Takes the connections that come in on `listener` and serves each on a thread of its own, at `pace`.
@@ -250,6 +257,8 @@ struct Shared {
     client: Mutex<String>,
     /// The tools the user has turned off.
     off: Arc<Mutex<Vec<String>>>,
+    /// Whether tool calls are refused ([`Server::blocked`]).
+    blocked: Arc<AtomicBool>, // Transition (old name): remove in the cleanup release.
     wake: Box<dyn Fn() + Send + Sync>,
 }
 
@@ -555,6 +564,10 @@ fn answer(message: &Value, chat: Option<u64>, shared: &Shared) -> Option<Value> 
         }
         Some("tools/call") => {
             let Some(tool) = params.get("name").and_then(Value::as_str) else { return Some(failure(id, -32602, "tools/call needs the tool's name")) };
+            if shared.blocked.load(Ordering::Relaxed) {
+                // Transition (old name): remove in the cleanup release.
+                return Some(json!({ "jsonrpc": "2.0", "id": id, "result": { "content": [{ "type": "text", "text": WAITING }], "isError": true } }));
+            }
             let (reply, answered) = channel();
             let call = Call {
                 tool: tool.to_owned(),
@@ -724,7 +737,11 @@ mod tests {
     fn shared() -> (Shared, Receiver<Call>) {
         let (send, calls) = channel();
         let off = Arc::new(Mutex::new(Vec::new()));
-        (Shared { token: "secret".to_owned(), send: Mutex::new(send), client: Mutex::new("AI".to_owned()), off, wake: Box::new(|| {}) }, calls)
+        let blocked = Arc::new(AtomicBool::new(false));
+        (
+            Shared { token: "secret".to_owned(), send: Mutex::new(send), client: Mutex::new("AI".to_owned()), off, blocked, wake: Box::new(|| {}) },
+            calls,
+        )
     }
 
     #[cfg(unix)]
@@ -791,6 +808,21 @@ mod tests {
         let bad = call(json!({}));
         assert_eq!((&bad["result"]["content"][0]["text"], &bad["result"]["isError"]), (&json!("no such layer"), &json!(true)));
         app.join().unwrap();
+    }
+
+    #[test]
+    fn tool_call_refused_while_gate_closed() {
+        let (shared, calls) = shared();
+        shared.blocked.store(true, Ordering::Relaxed);
+        let call = json!({ "jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": { "name": "get_state", "arguments": {} } });
+        let refused = answer(&call, None, &shared).unwrap();
+        assert_eq!(
+            (&refused["result"]["content"][0]["text"], &refused["result"]["isError"]),
+            (&json!("Quill is waiting for an older version to be removed; the Quill window says how."), &json!(true))
+        );
+        assert!(calls.try_recv().is_err());
+        // Human: a client can still greet the app and see its tools meanwhile.
+        assert!(answer(&json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list" }), None, &shared).unwrap()["result"]["tools"].is_array());
     }
 
     #[test]

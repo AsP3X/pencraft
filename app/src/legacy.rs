@@ -20,6 +20,7 @@ use crate::update::install;
 
 pub mod clients;
 pub mod files;
+pub mod leftovers;
 
 /// The ending of the bundles older versions wrote.
 pub const OLD_ENDING: &str = "pencraft";
@@ -34,6 +35,9 @@ pub const OLD_CHAT_FOLDER: &str = "pencraft-chat";
 pub const OLD_BUNDLE: &str = "Pencraft.app";
 /// The app ID of older versions, which names the window state and preferences macOS kept for them.
 const OLD_APP_ID: &str = "dev.pencraft.desktop";
+/// The `UpgradeCode` of the MSI of older versions, by which Windows knows its installs. Quill's own MSI has it
+/// too: it is how that MSI replaces an older one.
+const OLD_UPGRADE_CODE: &str = "8F4CDB5D-7FC3-4DF3-8A5D-7F5815112903";
 
 /// The name of Quill's maker of generated drawings in the settings of older versions.
 pub const OLD_SVG_PROVIDER: &str = "Pencraft";

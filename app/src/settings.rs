@@ -2778,7 +2778,7 @@ fn open_picker(
 
 /// The folders a command-line program may be installed in: those of `PATH`, and the usual ones a program
 /// started from the Finder or the Start menu doesn't have in its `PATH`.
-fn program_folders() -> Vec<PathBuf> {
+pub(crate) fn program_folders() -> Vec<PathBuf> {
     let mut folders: Vec<PathBuf> = std::env::var_os("PATH").map(|path| std::env::split_paths(&path).collect()).unwrap_or_default();
     if !cfg!(windows) {
         folders.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from));

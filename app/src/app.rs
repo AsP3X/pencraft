@@ -24,6 +24,7 @@ use crate::theme::{
 };
 use crate::{bundle, fonts, legacy, samples, screenshot};
 
+mod gate; // Transition (old name): remove in the cleanup release.
 mod home;
 mod pictures;
 mod pour;
@@ -173,6 +174,13 @@ impl Launch {
         // A made-up download keeps the card to itself: a real answer from GitHub would take its place.
         self.screenshot.is_none() && !self.private && !self.background && !self.no_update_check && self.update_download.is_none()
     }
+
+    /// Whether this run settles what older versions left: it moves their folders, and doesn't continue while
+    /// one is installed. A picture and a private run show no window of the user's and leave both alone.
+    #[must_use]
+    pub fn settles_older_versions(&self) -> bool {
+        self.screenshot.is_none() && !self.private
+    }
 }
 
 /// The whole app.
@@ -253,6 +261,11 @@ pub struct App {
     mark: Option<egui::TextureHandle>,
     /// The tab that is pouring out of the "new file" button and the one draining away, while they do.
     pours: pour::Pours,
+    /// Whether an older version is installed, which keeps the app from continuing.
+    gate: gate::Keeper, // Transition (old name): remove in the cleanup release.
+    /// The files to open once the gate opens: the tabs of the last run, those named at the start, and those a
+    /// second Quill handed over meanwhile.
+    held: Vec<PathBuf>, // Transition (old name): remove in the cleanup release.
 }
 
 /// The app's icon, made small for the title bar.
@@ -512,6 +525,8 @@ impl App {
             updates: crate::update::Updates::new(launch.looks_for_updates(), launch.update_prompt),
             install: None,
             home: home::Home::default(),
+            gate: if launch.settles_older_versions() { gate::looking(&cc.egui_ctx) } else { gate::Keeper::open() }, // Transition (old name): remove in the cleanup release.
+            held: Vec::new(),
         };
         app.find_assistants();
         // Human: a user whose AI apps still reach Quill under its old name is told once, at the first start that
@@ -557,7 +572,12 @@ impl App {
         } else {
             let restore: Vec<PathBuf> = if launch.private { Vec::new() } else { app.prefs.get().files.tabs.iter().map(PathBuf::from).collect() };
             for path in restore.iter().chain(&launch.files) {
-                app.open_path(path);
+                // Human: while an older version may be installed, no document shows; they open once the gate does.
+                if app.gate.is_open() {
+                    app.open_path(path);
+                } else {
+                    app.held.push(path.clone());
+                }
             }
         }
         // Human: what an earlier run that crashed left behind is looked for before this run starts keeping its own.
@@ -675,6 +695,7 @@ impl App {
         match crate::link::start(self.tool_send.clone(), move || wake.request_repaint()) {
             Ok(server) => {
                 log::info!("AI tools: listening on 127.0.0.1:{}", server.port);
+                server.blocked.store(self.gate.is_blocked(), std::sync::atomic::Ordering::Relaxed);
                 self.link = Some(server);
                 self.tell_link();
             }
@@ -2336,6 +2357,7 @@ impl eframe::App for App {
         if let Some(job) = &mut self.screenshot {
             job.frame(ctx);
         }
+        self.tend_gate(ctx);
         self.serve_tools(ctx);
         self.tell_old_files();
         self.tell_old_clients();
@@ -2367,6 +2389,10 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         resize_edges(&ctx);
+        if !self.gate.is_open() {
+            self.gate_window(ui, frame);
+            return;
+        }
         if self.show_film(ui) {
             return;
         }

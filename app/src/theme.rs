@@ -977,6 +977,10 @@ pub const DIALOG_WIDTH: [f32; 2] = [340.0, 380.0];
 pub const DIALOG_BUTTONS_GAP: f32 = 10.0;
 /// The room between such a window's words and the list under them.
 pub const DIALOG_LIST_GAP: f32 = 4.0;
+/// How wide the prompt to remove an older version is, which is all the window shows while one is installed.
+pub const GATE_WIDTH: f32 = 520.0;
+/// The room above that prompt, under the title bar.
+pub const GATE_TOP: f32 = 96.0;
 /// How much larger a point or handle of a path is under the pointer.
 pub const PEN_OVER_GROW: f32 = 1.5;
 

@@ -109,8 +109,10 @@ fn main() -> ExitCode {
     };
     // Human: older versions kept their things in another folder; a run that opens a window moves it first, so
     // the check for a running Quill and everything after it find the folder where it is now. On a Mac, an older
-    // version's bundle then takes the new name, and the renamed app is started in this one's place.
-    if launch.screenshot.is_none() && !launch.private {
+    // version's bundle then takes the new name, and the renamed app is started in this one's place. The same
+    // runs then don't continue while an older version is installed (`app::gate`): the files named here, and
+    // those handed over to a Quill that is waiting so, open once the gate does.
+    if launch.settles_older_versions() {
         legacy::settle_home();
         if legacy::settle_bundle(&std::env::args_os().skip(1).collect::<Vec<_>>()) {
             return ExitCode::SUCCESS;
