@@ -2,7 +2,7 @@
 
 Retrieved 2026-11-20. All pixel values assume Tailwind's 4 px spacing unit and shadcn's radius base of 10
 (`--radius: 0.625rem`; steps 0.6 / 0.8 / 1 / 1.4 = 6 / 8 / 10 / 14 for `sm / md / lg / xl`, as already used in
-Pencraft's `ui-components/references/tokens.md`). "Vega" = shadcn classic (36 px controls), "Nova" = shadcn
+Quill's `ui-components/references/tokens.md`). "Vega" = shadcn classic (36 px controls), "Nova" = shadcn
 compact and current default (32 px controls). Source shorthand used in links:
 
 - SHADCN-VEGA = `apps/v4/registry/styles/style-vega.css` on `main` (last commit to that file 2026-10-14)
@@ -234,7 +234,7 @@ unpkg; the docs page itself did not render for the fetcher)
   mine, not from the source.
 - Because the neutral chart tokens do not change with the mode, chart-1 (`#d4d4d4`) is about 1.5:1 on a white
   card and chart-5 (`#262626`) is close to invisible on the dark card `#171717`: both fail the 3:1 of WCAG
-  1.4.11 unless values are labelled. A Pencraft charts skill should therefore not copy the tokens blindly:
+  1.4.11 unless values are labelled. A Quill charts skill should therefore not copy the tokens blindly:
   in light mode start a single series at chart-2 or darker; in dark mode start at chart-1 and stop at chart-3;
   or direct-label the values.
 - A safe drawable default that agrees with shadcn, Tremor and Polaris Viz at once: plot height 200 to 320;
@@ -687,7 +687,7 @@ The component list (63 files, including `attachment`, `bubble`, `code-block`, `m
 - Carousel slide gaps and indicator styling in shadcn were not read (only the round buttons).
 - Polaris Banner and M3 banner specs were not fetched.
 - The exact size of the icon-size button used for pagination links in each style was taken from the existing
-  Pencraft notes (36 Vega / 32 Nova), not re-read here.
+  Quill notes (36 Vega / 32 Nova), not re-read here.
 - shadcn's `sidebar-01..16` were sampled (07, 08, 09, 10, 15 read); the others were not opened.
 
 ## 5. Page compositions with measurements

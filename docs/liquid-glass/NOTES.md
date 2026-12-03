@@ -9,10 +9,10 @@ Re-read this file and `TASK.md` whenever work resumes.
   (from master 95289d6). Never pushed, not merged.
 - Engine: `material` key (`app/src/material.rs`), bake + shader (`app/src/render/glass.rs`, `glass.frag`),
   glass groups (`glassGroup`), inspector section, validation in `edit_layers`, SVG stand-in, golden tests
-  (`app/golden/glass/`; `PENCRAFT_BLESS=1` keeps new ones, `PENCRAFT_REQUIRE_GPU` makes a missing adapter
+  (`app/golden/glass/`; `QUILL_BLESS=1` keeps new ones, `QUILL_REQUIRE_GPU` makes a missing adapter
   fail), `check_glass` (`app/src/glass_check.rs`), rounded clipping (`Builder::round_off` in `bake.rs`).
 - Skill: `app/skills/liquid-glass/` (SKILL.md + references), `app/src/skills.rs` (`list_skills`,
-  `read_skill`, guide index, `pencraft skills install`). Not installed into the user's real home folder.
+  `read_skill`, guide index, `quill skills install`). Not installed into the user's real home folder.
 - Tests with fresh agents: `docs/liquid-glass/tests/` (prompts, photos, `pc.py`, `start.sh`, `out/N`,
   `renders/`). Round 1: tests 1-4; fixes; round 2: tests 1 and 3 again (`1b`, `3b`) and test 5. Every run
   ended with `check_glass` ok.
@@ -30,7 +30,7 @@ Re-read this file and `TASK.md` whenever work resumes.
 
 - Not run: macOS, Metal, a software adapter; the frosted fallback for glass without a GPU is tested only
   through the frosted material's own tests.
-- Code export does not exist in Pencraft, so the task's code-export mapping has no target.
+- Code export does not exist in Quill, so the task's code-export mapping has no target.
 - No corner smoothing, no blur that varies along its length (scroll edge is a gradient fade), no motion.
 - Seen by test agents, outside this task: the existing review judges text over a sibling photo against the
   frame's fill (false "too faint"); a missing image file is drawn as a grey box without any advice; one
@@ -64,7 +64,7 @@ Re-read this file and `TASK.md` whenever work resumes.
    "everything before the node" is its backdrop (`bake.rs:750` `backdrop`, and `pencil:background` for shaders,
    `bake.rs:517`, mirrored at the edges, canvas colour underneath). The `@sdf` sampler role is declared but not
    implemented (`shader.rs:86`). Colour is blended in gamma space throughout (egui's way).
-5. **Verification.** `pencraft FILE.pen --screenshot OUT.png --sidebar hidden --select ID --export FILE.png`
+5. **Verification.** `quill FILE.pen --screenshot OUT.png --sidebar hidden --select ID --export FILE.png`
    works on Windows (ran it: 2.6 s, Vulkan). `--screenshot` is the real window (GPU triangles); `--export`, the
    MCP `screenshot` and `export_layers` use `DisplayList::snapshot` (`render.rs:138`): the same item list and the
    same baked effect pictures, painted by the CPU rasteriser. No CI, no image tests, no golden files; unit tests
@@ -108,7 +108,7 @@ not run in Phase 1.
   front matter (name = folder, description under 1024) so every client loads it.
 - **Harness delivery** (docs checked 14 Nov 2026 by a research subagent): all six clients load SKILL.md
   folders; `~/.agents/skills` covers Codex, Cursor, Gemini CLI, OpenCode, Copilot; `~/.claude/skills` covers
-  Claude Code. `pencraft skills install` writes both.
+  Claude Code. `quill skills install` writes both.
 - **Glass groups**: `glassGroup: <spacing>` on a plain frame; its liquid-glass children (max 8, unturned)
   are one pane with the first child's material; a tinted button must stay outside.
 - **Accessibility looks**: a `Glass` theme axis whose themed variables (`glass-regular-tint-opacity`, ...)

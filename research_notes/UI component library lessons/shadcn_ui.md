@@ -91,7 +91,7 @@ The token set is unchanged in shape (background/foreground pairs, border/input/r
 ### Inferences
 - A design tool can model "shadcn" as three orthogonal axes: colour theme (variables), style (geometry/spacing/typography), and icon/font choice. Components should bind fills/strokes to the semantic variables and never to literal greys.
 - Dark mode is not an inversion: surfaces step up in lightness (background 0.145, card/popover 0.205, muted/secondary 0.269) and borders become translucent white (10%/15%), so borders must be drawn as alpha strokes, not solid greys.
-- If Pencraft ships one preset, "Nova on neutral" is the 2026 default; "Vega" is what most people recognise as shadcn.
+- If Quill ships one preset, "Nova on neutral" is the 2026 default; "Vega" is what most people recognise as shadcn.
 
 ### Gaps
 - Exact hex values: the source is OKLCH only; bracketed hex values are my conversions and should be recomputed by the renderer.
@@ -347,10 +347,10 @@ In 2026 shadcn/ui is a three-base system (Base UI default since July 2026, Radix
 
 ### Inferences
 - The slot + semantic-class + style-file design is directly portable to a canvas tool: define each component once as a tree of named slots, and express a "style" as a table of per-slot properties (height, padding, gap, radius, fill token, stroke token, shadow, text style). The eight style files are effectively eight such tables for about 440 slots.
-- A "preset" (base colour + accent theme + style + radius + font + icon library) is the minimal state an AI assistant needs to draw consistently; Pencraft could expose the same six knobs.
+- A "preset" (base colour + accent theme + style + radius + font + icon library) is the minimal state an AI assistant needs to draw consistently; Quill could expose the same six knobs.
 - Behavioural library choice (Radix vs Base UI vs React Aria) is irrelevant for static drawing; only the style and theme matter.
 
 ### Gaps
 - MCP tool names are not listed on the docs page; `skills/shadcn/mcp.md` in the repo likely has them but was not read.
-- `design-system.md` and `design-system-page.md` in the skill folder (guidance for turning a brand spec into a shadcn theme) were not read and are probably relevant to Pencraft.
+- `design-system.md` and `design-system-page.md` in the skill folder (guidance for turning a brand spec into a shadcn theme) were not read and are probably relevant to Quill.
 - Usage/adoption statistics for each style or base were not found.

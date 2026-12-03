@@ -17,7 +17,7 @@ An instruction, and one to five pictures in two roles:
 
 - **The picture to change**: at most one. It is either
   - a layer's image fill, read from its file, or
-  - any layers **as drawn**: Pencraft renders them together to a picture (the same renderer `screenshot`
+  - any layers **as drawn**: Quill renders them together to a picture (the same renderer `screenshot`
     and export use), or
   - a picture file named by its full path (tool only).
 - **Reference pictures**: up to four. Each is a layer (its image fill's file when it has one, otherwise the
@@ -51,7 +51,7 @@ more item in `input`: `{"type":"image","mime_type":"image/jpeg","data":"<base64>
 
 OpenAI's edit endpoint is documented in two contradicting forms, and there is no key to tell which is true.
 `Kind` gets `edits()`: true for Gemini, false for OpenAI Images. Asked to edit with a service that can't,
-Pencraft says "Editing isn't possible with this kind of service yet; use a Google Gemini service." `get_state`
+Quill says "Editing isn't possible with this kind of service yet; use a Google Gemini service." `get_state`
 lists `"edits": true|false` for each service. OpenAI editing is added when a key allows a live check.
 
 **To find out with live calls, as the plan's first task** (a few cents on a billed key; the answers become

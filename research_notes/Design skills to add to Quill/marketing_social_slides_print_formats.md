@@ -10,7 +10,7 @@ Reading notes for the report writer:
 ## 1. Landing pages and marketing sites: frame widths, rhythm, section inventory, pricing conventions, research rules, designed versus generated
 
 ### Takeaway
-The only hard numbers that could be verified are the Tailwind width scale (1280 px content container, 1152 px one step down, breakpoints at 640 / 768 / 1024 / 1280 / 1536) and typographic ranges (45 to 75 characters per line, hero line height 1.0 to 1.1, section padding around 80 to 128 px); the measured anatomy of Tailwind Plus, shadcn and Relume blocks sits behind logins and was not verified. The 2026 critiques of generated pages agree closely with each other and with Pencraft's existing list of tells, and add two that are about content rather than looks: the stock section order and the mad-lib headline.
+The only hard numbers that could be verified are the Tailwind width scale (1280 px content container, 1152 px one step down, breakpoints at 640 / 768 / 1024 / 1280 / 1536) and typographic ranges (45 to 75 characters per line, hero line height 1.0 to 1.1, section padding around 80 to 128 px); the measured anatomy of Tailwind Plus, shadcn and Relume blocks sits behind logins and was not verified. The 2026 critiques of generated pages agree closely with each other and with Quill's existing list of tells, and add two that are about content rather than looks: the stock section order and the mad-lib headline.
 
 ### Cited Findings
 
@@ -51,9 +51,9 @@ Designed versus generated (2026 critiques)
 - A test of AI website builders found the weakest produced layouts that were too similar and defaulted to a generic homepage even when prompted for a specific use; calls to action above the fold were a relative strength (search summary) — [Crazy Egg](https://www.crazyegg.com/blog/ai-website-builders-ux-test/)
 
 ### Inferences
-- A workable Pencraft default from the verified numbers: desktop frame 1440 wide with a 1280 content container (80 px side margin) or 1152 for text-led pages; section padding 96 px, rising to 128 px on a generous page; hero headline 48 to 72 px at line height 1.0 to 1.1; body 16 to 18 px with paragraphs held to 500 to 700 px wide. The 1440 frame width and 390 mobile width themselves were not found in a citable source in this pass.
+- A workable Quill default from the verified numbers: desktop frame 1440 wide with a 1280 content container (80 px side margin) or 1152 for text-led pages; section padding 96 px, rising to 128 px on a generous page; hero headline 48 to 72 px at line height 1.0 to 1.1; body 16 to 18 px with paragraphs held to 500 to 700 px wide. The 1440 frame width and 390 mobile width themselves were not found in a citable source in this pass.
 - Because the best-evidenced pricing finding is that highlighting a plan changes choice, and three or four tiers is the norm, "three or four tiers, one highlighted, saving stated next to the annual option" is a defensible default; anything stronger is vendor opinion.
-- The critiques add content-level tells (headline pattern, section order, interchangeable benefit copy) that Pencraft's current list of visual tells does not cover. A landing-page skill should ask for the buyer, the single strongest proof and the real product image before drawing.
+- The critiques add content-level tells (headline pattern, section order, interchangeable benefit copy) that Quill's current list of visual tells does not cover. A landing-page skill should ask for the buyer, the single strongest proof and the real product image before drawing.
 - NN/g's ban on vague button labels ("Learn more", "Explore") is directly usable as a drawing rule for static mockups.
 
 ### Gaps
@@ -173,7 +173,7 @@ The recognised sources agree on behaviour rather than numbers: one idea per slid
 - Type minimums: 24 pt is the floor in university accessibility guidance; others recommend 28 pt or more for body text and 32 to 40 pt in many talks; a design firm allows 12 to 20 pt in sales or training decks meant to be read; captions or footnotes 14 to 16 pt minimum. Apparent size depends on the typeface (search summary) — [UGA accessible slides](https://dash.uga.edu/create-accessible-content/slides/); [BrightCarbon](https://www.brightcarbon.com/blog/presentation-font-size); [Beautiful.ai](https://www.beautiful.ai/blog/what-font-size-is-best-for-presentations)
 
 ### Inferences
-- Point sizes in these sources assume the classic 13.33 x 7.5 inch slide, on which 1 pt equals 2 px at 1920 x 1080. On a 1920 x 1080 Pencraft frame that makes Kawasaki's 30 pt about 60 px, the 24 pt floor about 48 px, and a 14 pt footnote about 28 px. This conversion is my arithmetic, not a sourced rule.
+- Point sizes in these sources assume the classic 13.33 x 7.5 inch slide, on which 1 pt equals 2 px at 1920 x 1080. On a 1920 x 1080 Quill frame that makes Kawasaki's 30 pt about 60 px, the 24 pt floor about 48 px, and a 14 pt footnote about 28 px. This conversion is my arithmetic, not a sourced rule.
 - Two deck types need different rules: a presented deck (48 px minimum, 60 px preferred, a handful of words) and a reading deck sent by email (24 to 40 px body, action titles, denser evidence). Hale's "no screenshots" is a rule for a room, as one guide notes.
 - "Title near the top, stated as a full-sentence claim" is supported by both Hale and consulting practice, and is a concrete drawing rule: the title block is the conclusion, the body is the evidence.
 - The slide archetype list requested (title, section, statement, one chart, comparison, quote, agenda, closing) can be assembled from these sources but no single source read defines it.
@@ -225,8 +225,8 @@ Garment printing
 
 ### Inferences
 - At 150 dpi a 12 x 16 in shirt print is 1800 x 2400 px; at 300 dpi, 3600 x 4800 px (computed).
-- Pencraft's RGB-only output matters most for offset print: saturated RGB blues, greens and oranges will shift when the printer converts to CMYK, and a "rich black" cannot be specified. A print skill should tell the model to say so, to avoid neon and pure RGB primaries for brand colours, and to recommend vector PDF with bleed drawn into the frame. This is general print knowledge, not drawn from a source read in this pass.
-- Because Pencraft exports vector PDF, a print frame can be drawn at 1 px per point (A4 as 595 x 842, Letter as 612 x 792) and still print sharply for text and shapes, with only placed images needing 300 dpi. The 300 dpi pixel table is needed for PNG / JPEG export. This is my reasoning and should be checked against how Pencraft maps px to PDF units.
+- Quill's RGB-only output matters most for offset print: saturated RGB blues, greens and oranges will shift when the printer converts to CMYK, and a "rich black" cannot be specified. A print skill should tell the model to say so, to avoid neon and pure RGB primaries for brand colours, and to recommend vector PDF with bleed drawn into the frame. This is general print knowledge, not drawn from a source read in this pass.
+- Because Quill exports vector PDF, a print frame can be drawn at 1 px per point (A4 as 595 x 842, Letter as 612 x 792) and still print sharply for text and shapes, with only placed images needing 300 dpi. The 300 dpi pixel table is needed for PNG / JPEG export. This is my reasoning and should be checked against how Quill maps px to PDF units.
 - Taking 5 mm per metre: a poster headline to be read from 5 m needs about 25 mm capital height (roughly 100 pt type), and body copy read from 1.5 m needs about 7.5 mm (roughly 30 pt). These conversions are mine.
 - The safe default for an unknown printer is 3 mm bleed and 5 mm safe margin; Vistaprint's tighter template shows printers vary, so the skill should name the printer template as the authority.
 
@@ -259,7 +259,7 @@ The 600 px width convention is confirmed by Mailchimp and several others, with a
 - Tools email designers use: Photoshop 37%, Figma 23%, Illustrator 22%, Canva 18%, InDesign 14% — [Litmus](https://www.litmus.com/blog/email-design-best-practices)
 
 ### Inferences
-- A Pencraft email mockup is a picture of an email, not the email; the useful rules are therefore layout ones: a 600 px wide single column inside a wider background frame, a 375 to 390 px mobile variant in one column, live-text-looking headings in a system-like face, one primary button at least 46 px tall, and a footer with unsubscribe and address.
+- A Quill email mockup is a picture of an email, not the email; the useful rules are therefore layout ones: a 600 px wide single column inside a wider background frame, a 375 to 390 px mobile variant in one column, live-text-looking headings in a system-like face, one primary button at least 46 px tall, and a footer with unsubscribe and address.
 - Because partial inversion flips light backgrounds but not images, logos drawn on a transparent background with dark ink disappear in dark mode. Drawing a dark-mode variant frame beside the light one is the practical answer. This follows from Litmus's three behaviours but the specific logo advice was not found in a source read here.
 - Total height matters: with clipping near 5000 px in one client and 9 seconds of attention, a design much taller than roughly three screens of a phone is working against the evidence.
 
@@ -333,7 +333,7 @@ Hard evidence is thin. The single usable survey figure puts social media content
 
 ### Inferences
 - Ranking by the evidence available: social graphics first, slides second, then print (resumes, flyers, invitations, business cards), then landing pages, with email and store assets as narrower but specification-heavy niches. Landing pages rank lower in consumer template demand but are probably over-represented among requests to an AI design tool, given the volume of 2026 writing about generated landing pages; that last point is an impression from the search results, not a measurement.
-- Value of a skill to Pencraft is not the same as demand: the families where a model without the skill produces unusable output are those with hard numbers it cannot guess (social safe zones, store asset sizes, print bleed). Slides and landing pages fail on craft rather than on dimensions.
+- Value of a skill to Quill is not the same as demand: the families where a model without the skill produces unusable output are those with hard numbers it cannot guess (social safe zones, store asset sizes, print bleed). Slides and landing pages fail on craft rather than on dimensions.
 - Resumes stand out as a single print format with disproportionate search demand and deserve a place inside a print skill.
 
 ### Gaps

@@ -34,7 +34,7 @@ and afterwards:
 ./stop.sh 1
 ```
 
-To look at a result yourself: `PENCRAFT_HOME=out/1/home python pc.py check_glass '{}'`.
+To look at a result yourself: `QUILL_HOME=out/1/home python pc.py check_glass '{}'`.
 
 ## The tests
 

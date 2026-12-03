@@ -1130,9 +1130,9 @@ use super::usage::{self, Prices, Rates, Terms};
 /// Where the list is.
 pub const SOURCE: &str = "https://models.dev/api.json";
 
-/// The list's name for each provider the settings window knows, by the address Pencraft reaches it at.
+/// The list's name for each provider the settings window knows, by the address Quill reaches it at.
 // Human: the list gives an address for some providers only, and for Meta and Kimi a different one than the
-// one Pencraft uses; so the known providers are named here. Looked up on 2026-11-20.
+// one Quill uses; so the known providers are named here. Looked up on 2026-11-20.
 const KNOWN: [(&str, &str); 15] = [
     ("https://api.openai.com/v1", "openai"),
     ("https://api.anthropic.com", "anthropic"),
@@ -1214,7 +1214,7 @@ fn rates(cost: &Value) -> Option<Rates> {
 }
 
 impl Catalogue {
-    /// The list written in `text`: the whole one from models.dev, or the cut of it Pencraft keeps.
+    /// The list written in `text`: the whole one from models.dev, or the cut of it Quill keeps.
     #[must_use]
     pub fn parse(text: &str) -> Option<Catalogue> {
         let list = serde_json::from_str::<Value>(text).ok()?;
@@ -1247,7 +1247,7 @@ impl Catalogue {
     }
 }
 
-/// The list in `text` cut down to what Pencraft reads: each provider's address and its models' costs.
+/// The list in `text` cut down to what Quill reads: each provider's address and its models' costs.
 // Human: the whole list is nearly seven megabytes, most of it descriptions.
 #[must_use]
 pub fn cut(text: &str) -> Option<String> {
@@ -1269,7 +1269,7 @@ pub fn cut(text: &str) -> Option<String> {
 mod tests {
     use super::*;
 
-    /// A cut of what models.dev answered on 2026-11-20, with the fields Pencraft doesn't read left in.
+    /// A cut of what models.dev answered on 2026-11-20, with the fields Quill doesn't read left in.
     const LIST: &str = r#"{
       "anthropic": { "id": "anthropic", "name": "Anthropic", "doc": "https://docs", "models": {
         "claude-fable-5-2": { "id": "claude-fable-5-2", "name": "Claude Fable 5.2", "limit": { "context": 1000000, "output": 128000 },
@@ -1384,7 +1384,7 @@ In `src/chat/prices.rs` tests:
 ```rust
     #[test]
     fn a_list_is_fetched_again_once_it_is_a_day_old() {
-        let folder = std::env::temp_dir().join(format!("pencraft-prices-test-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-prices-test-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let file = folder.join("prices.json");
         drop(std::fs::remove_file(&file));
@@ -1431,7 +1431,7 @@ fn file() -> Option<PathBuf> {
     if cfg!(test) {
         return None;
     }
-    crate::imagery::store::home().map(|home| home.join(".pencraft").join("prices.json"))
+    crate::imagery::store::home().map(|home| home.join(".quill").join("prices.json"))
 }
 
 /// Whether the list kept in `file` is missing or older than a day.
@@ -1462,7 +1462,7 @@ fn fetch() -> Result<String, String> {
 /// The price list as it is kept, and, when `look` says so and the kept one is a day old, a fetch of a new one
 /// that replaces it once it is there.
 // Human: a failed fetch keeps the old list and is tried again the next time the app starts.
-// Agent: READS a small file; SPAWNS a thread that fetches and WRITES `~/.pencraft/prices.json`.
+// Agent: READS a small file; SPAWNS a thread that fetches and WRITES `~/.quill/prices.json`.
 #[must_use]
 pub fn start(look: bool) -> Arc<Mutex<Catalogue>> {
     let file = file();
@@ -2178,7 +2178,7 @@ Compare the last line's field names with what `usage::program` reads (`usage.inp
 
 - [ ] **Step 4: Meta's model names**
 
-With a Meta key, load the provider's models in Settings and compare a few names with the `meta` entry of `~/.pencraft/prices.json`. If they differ, Meta's models have no price until the list catches up; note it in the spec. Do not map names by hand.
+With a Meta key, load the provider's models in Settings and compare a few names with the `meta` entry of `~/.quill/prices.json`. If they differ, Meta's models have no price until the list catches up; note it in the spec. Do not map names by hand.
 
 - [ ] **Step 5: Write down what was found**
 

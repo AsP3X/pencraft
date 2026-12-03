@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A picture in a Pencraft document can be changed by an instruction: the assistant's `edit_image` tool, an edit mode of the Generate Image dialog, and a one-line field on an image fill.
+**Goal:** A picture in a Quill document can be changed by an instruction: the assistant's `edit_image` tool, an edit mode of the Generate Image dialog, and a one-line field on an image fill.
 
 **Architecture:** Stage 1's request gains pictures to send (`Source`). A new `imagery/sources.rs` gets each picture ready on the worker thread (read, scale down, encode); layers "as drawn" are rendered on the main thread before the job starts and travel as bytes. The Gemini body carries the pictures after the text. Everything around a job (parked calls, limits, giving up, saving, credits) is stage 1's and is reused, not copied.
 
@@ -203,10 +203,10 @@ mod tests {
 
     #[test]
     fn a_file_that_is_missing_or_not_a_picture_is_named() {
-        let missing = std::env::temp_dir().join("pencraft-no-such-picture.png");
-        let take = Take { from: From::File(missing.clone()), change: true, name: "pencraft-no-such-picture.png".to_owned() };
+        let missing = std::env::temp_dir().join("quill-no-such-picture.png");
+        let take = Take { from: From::File(missing.clone()), change: true, name: "quill-no-such-picture.png".to_owned() };
         let why = prepare(&[take]).unwrap_err();
-        assert!(why.contains("pencraft-no-such-picture.png"), "{why}");
+        assert!(why.contains("quill-no-such-picture.png"), "{why}");
         let why = prepare(&[drawn(b"<html>".to_vec(), true)]).unwrap_err();
         assert!(why.contains("isn't a picture"), "{why}");
     }
@@ -240,7 +240,7 @@ mod tests {
 
 - [ ] **Step 4: Gate.** `bash scripts/check.sh` → `check: all passed`. Everything added here is reachable from `jobs::work`, so nothing is dead.
 
-- [ ] **Step 5: Live test.** Add to `jobs.rs` tests, beside stage 1's `the_real_gemini_service_makes_a_picture…`, an `#[ignore]` test `the_real_gemini_service_changes_a_picture`: an `Order` with one `From::Drawn` take (a locally made 512×384 PNG, `change: true`), prompt "Make the whole picture blue.", `aspect: None`; it asserts the result is saved, its credit says `"edited"` with `"from": ["drawn"]`, and the saved picture is wider than tall. If `GEMINI_API_KEY` is set, run it (`cargo test -p pencraft -- --ignored the_real_gemini_service_changes`) and report the result; if not, say it was not run.
+- [ ] **Step 5: Live test.** Add to `jobs.rs` tests, beside stage 1's `the_real_gemini_service_makes_a_picture…`, an `#[ignore]` test `the_real_gemini_service_changes_a_picture`: an `Order` with one `From::Drawn` take (a locally made 512×384 PNG, `change: true`), prompt "Make the whole picture blue.", `aspect: None`; it asserts the result is saved, its credit says `"edited"` with `"from": ["drawn"]`, and the saved picture is wider than tall. If `GEMINI_API_KEY` is set, run it (`cargo test -p quill -- --ignored the_real_gemini_service_changes`) and report the result; if not, say it was not run.
 
 - [ ] **Step 6: Checkpoint.** Commit only if the user asked.
 

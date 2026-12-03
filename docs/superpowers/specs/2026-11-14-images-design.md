@@ -1,16 +1,16 @@
-# Pictures in Pencraft: generate, edit, search
+# Pictures in Quill: generate, edit, search
 
 Date: 2026-11-14. Status: design, waiting for review. Nothing here is built yet.
 
 ## Goal
 
-Pencraft can today only show pictures that already lie on disk. It should be able to
+Quill can today only show pictures that already lie on disk. It should be able to
 
 1. **generate** a picture from a description,
 2. **edit** a picture, both by a described change (an image model) and by hand (crop, rotate, adjust),
 3. **search** for pictures online and place one,
 
-and each of these should work two ways: for the **assistant** (as tools, for the chat inside Pencraft and for
+and each of these should work two ways: for the **assistant** (as tools, for the chat inside Quill and for
 every MCP client) and for the **person** (in the editor's own interface).
 
 Image model services are configurable: the person adds the ones they have a key for, and the assistant picks
@@ -38,7 +38,7 @@ calls) that the other three reuse.
   fill names it (`{"type":"image","url":"./images/…"}`), exactly as an imported picture is today. The `.pen`
   format does not change, and a document made here opens anywhere the format is read.
 - **Where the file goes.** Into `images/` beside the `.pen` file, named relative to the document
-  (`./images/name.png`). A document that has no file yet gets its pictures in Pencraft's data folder under
+  (`./images/name.png`). A document that has no file yet gets its pictures in Quill's data folder under
   a full path. (Moving those beside the document on first save is out of scope; see "Not in this stage".)
 - **Nothing is overwritten.** Every result is a new file. An edit changes a layer's fill to the new file,
   which is one undo step, and the picture before it is still on disk. This also sidesteps `ImageStore` not
@@ -62,7 +62,7 @@ A service is one account at one image model provider. Stage 1 ships two kinds:
 | Google Gemini | `POST {base}/v1beta/interactions` | `x-goog-api-key` | `gemini-3.1-flash-lite-image` ("Nano Banana 2 Lite") |
 | OpenAI Images | `POST {base}/v1/images/generations` | `Authorization: Bearer` | `gpt-image-2.5-sunburst` |
 
-The model is a text field with the default filled in, so a newer model needs no new Pencraft. The address is
+The model is a text field with the default filled in, so a newer model needs no new Quill. The address is
 editable too, which lets any service that speaks the OpenAI Images API be added as kind "OpenAI Images".
 
 Request and answer shapes, as the providers' documentation gave them on 2026-11-14:
@@ -103,7 +103,7 @@ A new module `src/imagery.rs` with small files, none of which knows egui except 
 `generation.image_provider` ("Nano Banana Lite", which nothing reads) is removed; if craft-settings refuses
 unknown keys in an old `config.toml`, the schema version goes to 2 with a migration that drops the key.
 
-Started with `GEMINI_API_KEY` or `OPENAI_API_KEY` set, Pencraft offers that service without anything being
+Started with `GEMINI_API_KEY` or `OPENAI_API_KEY` set, Quill offers that service without anything being
 added, as it does for `ANTHROPIC_API_KEY` in the chat.
 
 ### The assistant's tool

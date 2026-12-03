@@ -1,20 +1,20 @@
 ---
 name: ui-components
-description: Design standard interface components in Pencraft the way the common component libraries build them - buttons, inputs, selects, checkboxes, switches, tabs, cards, tables, dialogs, menus, popovers, tooltips, toasts, drawers and command palettes, with their sizes, tokens, states and placement. Use when the user asks for a component, a component set, a design system or UI kit, a form, a settings screen or dialog, names shadcn/ui, Radix, Base UI, Sonner, Vaul or cmdk, or asks for standard, default or plain controls, or for the states of a control. Do not use for glass or translucent surfaces (the liquid-glass skill), nor for posters, landing pages and other designs with a look of their own.
-license: Apache-2.0 with Commons Clause (see LICENSE in the Pencraft repository)
+description: Design standard interface components in Quill the way the common component libraries build them - buttons, inputs, selects, checkboxes, switches, tabs, cards, tables, dialogs, menus, popovers, tooltips, toasts, drawers and command palettes, with their sizes, tokens, states and placement. Use when the user asks for a component, a component set, a design system or UI kit, a form, a settings screen or dialog, names shadcn/ui, Radix, Base UI, Sonner, Vaul or cmdk, or asks for standard, default or plain controls, or for the states of a control. Do not use for glass or translucent surfaces (the liquid-glass skill), nor for posters, landing pages and other designs with a look of their own.
+license: Apache-2.0 with Commons Clause (see LICENSE in the Quill repository)
 metadata:
-  product: pencraft
+  product: quill
   version: "1"
 ---
 
-# Standard components in Pencraft
+# Standard components in Quill
 
 A standard component is not designed, it is built to a specification people already know by hand: where the
 label sits, how tall the control is, what a menu does at its edge. The libraries that most interfaces are
-built from agree on nearly all of it. This skill is that agreement, as Pencraft layers. Follow it as written;
+built from agree on nearly all of it. This skill is that agreement, as Quill layers. Follow it as written;
 the place for a decision is the preset (section 2), not the single button.
 
-Work with Pencraft's tools (`get_state`, `read_layers`, `edit_layers`, `screenshot`). The reference files
+Work with Quill's tools (`get_state`, `read_layers`, `edit_layers`, `screenshot`). The reference files
 named below are read with `read_skill` (name `ui-components`, `file` as given).
 
 Hard rules, in the order they are broken most:
@@ -93,7 +93,7 @@ in a component, no capitals with spacing (except a shortcut hint).
 - In the dark theme a surface gets lighter as it rises (page, then card and popover, then muted), lines are
   white at 10% (inputs 15%), and shadows nearly vanish: the lighter fill and the hairline carry the depth.
   Never invert a light design.
-- Pencraft's review remarks on an outline with a shadow; a hairline at 20% or less is not counted. Its remark
+- Quill's review remarks on an outline with a shadow; a hairline at 20% or less is not counted. Its remark
   on Inter as a default face is silent when the face comes from the `font` variable.
 
 ## 5. States
@@ -144,7 +144,7 @@ state (the hover fill).
    instance it.
 4. Compose with instances (`ref`) and `descendants` overrides. Change sizes only along the ladder.
 5. `screenshot`, put right what the review counted, then go through the checklist.
-6. Tell the user in two sentences what is there, and name anything they asked for that Pencraft cannot draw
+6. Tell the user in two sentences what is there, and name anything they asked for that Quill cannot draw
    (section 9).
 
 ## 8. Checklist
@@ -157,7 +157,7 @@ state (the hover fill).
 - Figures in a column end on one edge, with the same decimals.
 - Copy is real: "Send invite", not "Submit"; a real name, an uneven number.
 
-## 9. What Pencraft cannot draw, and what to do instead
+## 9. What Quill cannot draw, and what to do instead
 
 | Missing | Instead |
 |---|---|

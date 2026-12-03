@@ -1,6 +1,6 @@
 # Changelog
 
-What changed in each version of Quill (called Pencraft up to 0.3.28). The format follows
+What changed in each version of Quill (it had another name up to 0.3.28). The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [semantic versioning](https://semver.org/).
 
@@ -8,6 +8,42 @@ The section of a version is that release's notes, and it is what people read
 in the app before they download the update. Write it for them.
 
 ## [Unreleased]
+
+Quill now uses its own name everywhere, and moves what older versions left
+behind so that nothing is lost.
+
+### Changed
+
+- **One name everywhere.** The program is started as `quill`, the Mac app
+  is `Quill.app`, your settings, chats and pictures live in `~/.quill`,
+  your API keys are kept in the keychain under Quill, and the tool server
+  for AI clients is called `quill`. The installers and the update files
+  carry the name too.
+- **What older versions left is moved for you at the first start.** Quill
+  moves the folder of older versions to its new place in one step, copies
+  your settings and API keys over, and on a Mac renames the app in the
+  Applications folder. Nothing is deleted before its copy is checked, and
+  if a step can't be done now, Quill uses what is there and tries again
+  at the next start.
+- **Quill won't continue while an older version is still installed.** It
+  says where the old copy is and offers to remove it. When removing it
+  needs an administrator, the message says so, and you can check again or
+  quit Quill.
+
+### Added
+
+- **A command that updates files from older versions.** "Update files from
+  older versions…" asks for a folder and writes the designs and bundles of
+  older versions in it, and in the folders below it, as `.quill` files
+  beside them. Files that are open, files that already have a `.quill`
+  file beside them and files that can't be read are skipped with the
+  reason, and none is deleted.
+- **Older setups of AI apps, in Settings › MCP.** AI apps that were set up
+  for the old name are listed there. "Update" or "Update all" gives them
+  the new one; a settings file is copied beside itself first, and a file
+  that can't be read or already names Quill is left as it is, with the
+  reason shown in its row. AI apps that were set up before keep working in
+  the meantime.
 
 ## [0.4.2] - 2026-11-27
 
@@ -178,7 +214,7 @@ Windows the tab strip is now the window's title bar.
 
 ## [0.4.0] - 2026-11-21
 
-Pencraft is now called Quill. A design is saved as one `.quill` file with its
+The app is now called Quill. A design is saved as one `.quill` file with its
 pictures in it, and a short welcome film greets you the first time the app
 starts.
 
@@ -202,18 +238,17 @@ starts.
 
 ### Changed
 
-- **Pencraft is now called Quill.** The window, the menus, the settings
-  and the installers say Quill, and the app has a new icon. Nothing else
-  moved: your settings, chats and designs are where they were, and the
-  update installs over the copy you have, in the same folder; on Windows
-  the Start menu and desktop shortcuts are renamed to Quill. Updates
-  arrive as before. The program is still started as `pencraft`, so AI
-  clients set up with `pencraft mcp` keep working with nothing to change.
-  On a Mac the app in the Applications folder keeps the file name
-  Pencraft, which is what lets it update itself.
-- **`.pencraft` bundles become `.quill` files.** Your bundles still open.
-  The first time you save one, Quill writes a `.quill` file of the same
-  name beside it and continues there; the `.pencraft` file is left as it
+- **The app is now called Quill**, with a new icon. The window, the menus,
+  the settings and the installers say Quill. Nothing else moved: your
+  settings, chats and designs are where they were, and the update installs
+  over the copy you have, in the same folder; on Windows the Start menu and
+  desktop shortcuts are renamed to Quill. Updates arrive as before. The
+  program keeps its old command name for now, so AI clients set up before
+  keep working with nothing to change. On a Mac the app in the Applications
+  folder keeps its old file name, which is what lets it update itself.
+- **Bundles of earlier versions become `.quill` files.** Your bundles still
+  open. The first time you save one, Quill writes a `.quill` file of the
+  same name beside it and continues there; the older bundle is left as it
   is.
 - **`.pen` files are opened and exported, no longer saved to.** A `.pen`
   file opens as before. The first time you save it, Quill writes a
@@ -352,7 +387,7 @@ chat holds still while the model thinks.
 
 - **An answer that breaks off is asked for again.** When a provider
   reports an error in the middle of an answer ("Internal Server Error"),
-  or the connection drops there, Pencraft now sends the request again by
+  or the connection drops there, Quill now sends the request again by
   itself, twice at most, and says so in the chat. Before, the run simply
   ended and you had to ask again. Nothing is done twice: the tools of an
   answer only run once the answer is whole.
@@ -372,7 +407,7 @@ details can be copied.
 - **A problem in the chat says more, and can be copied.** Under a problem
   the chat now shows which assistant was answering and through which
   provider, what it was doing, how far into the answer it was and when it
-  happened. "Copy details" puts all of that, with your Pencraft version,
+  happened. "Copy details" puts all of that, with your Quill version,
   on the clipboard to paste into a report; nothing of your conversation
   and no key is in it. An error a provider sends in the middle of an
   answer no longer stands alone as "Internal Server Error": it says that
@@ -416,7 +451,7 @@ Ollama's hosted models.
   address on this computer is filled in and it needs no key. With Ollama
   running, load its models, pick the ones you want, and they are in the
   assistant menu. If Ollama isn't running or has no models yet, the form
-  says so and what to do. Pencraft talks to Ollama through Ollama's own
+  says so and what to do. Quill talks to Ollama through Ollama's own
   API and asks it to read the whole conversation; through the
   OpenAI-compatible address Ollama read only the first part of it, and
   the model answered without knowing its job.
@@ -478,7 +513,7 @@ remembered, and PDFs are vectors.
   spread three or more selected layers so the gaps between them are equal.
   They are in the action search (⌘P) and, with three or more layers
   selected, under the alignment buttons.
-- **Unsaved work comes back after a crash.** While you work, Pencraft keeps
+- **Unsaved work comes back after a crash.** While you work, Quill keeps
   every design that has unsaved changes on the side, every few seconds. If
   it didn't close properly (a crash, a power cut, a forced quit), the next
   start names those designs and offers to restore them. A restored design
@@ -504,9 +539,9 @@ remembered, and PDFs are vectors.
 - **A board's name takes its board.** Click a board's name to select the
   board, and drag the name to move it, which helps on a board so full that
   every click inside lands on a layer.
-- **Opening a file while Pencraft is running opens it there.** A design
-  opened from the Windows Explorer or with `pencraft FILE` now opens as a
-  tab in the Pencraft that is already running, which comes to the front,
+- **Opening a file while Quill is running opens it there.** A design
+  opened from the Windows Explorer or with `quill FILE` now opens as a
+  tab in the Quill that is already running, which comes to the front,
   instead of starting a second one. Double-clicking a design in the Finder
   on a Mac doesn't open it yet.
 - **Large designs draw a little faster when zoomed far out.** What would be
@@ -539,7 +574,7 @@ Large designs are quick to work on.
 - **Editing a large design is quick.** Moving a layer or changing a
   property used to work the whole design out again, which on a design of
   11,000 layers took an eighth of a second for every step of a drag.
-  Pencraft now works out only the screen you are changing: that drag runs
+  Quill now works out only the screen you are changing: that drag runs
   at 67 pictures a second where it ran at 8. Changing a component, a
   variable or the theme still works everything out, since it can show
   anywhere.
@@ -566,7 +601,7 @@ Zooming stays smooth, also on designs with a lot of text or glass.
 
 ### Changed
 
-- **Zooming no longer stutters on text.** While you zoomed, Pencraft drew
+- **Zooming no longer stutters on text.** While you zoomed, Quill drew
   every letter anew at each size the zoom passed through, which made the
   window lag and now and then freeze for a moment. Text now keeps up with
   the zoom and is sharp again the moment the zoom rests. On a Mac at 120
@@ -575,7 +610,7 @@ Zooming stays smooth, also on designs with a lot of text or glass.
 - **Glass, blurs and shadows no longer hold the window up.** After a zoom
   or a long scroll their pictures are made in the background. Until they
   are ready you see the ones you had, and the window keeps moving.
-- **Less memory for text.** The picture Pencraft keeps its letters in is
+- **Less memory for text.** The picture Quill keeps its letters in is
   at most a quarter of the size it could grow to before.
 - **Very large letters are a little softer.** Letters that stand more than
   384 pixels high on screen are drawn enlarged from that size.
@@ -604,47 +639,47 @@ The assistant can ask you questions, and a design can travel as one file.
   or type your own. After finishing something the assistant can also
   offer next steps to start with one click.
 - **Bundles.** File › Save As Bundle… puts a design and everything it
-  shows into one `.pencraft` file: its pictures, also those that lay
+  shows into one bundle file: its pictures, also those that lay
   somewhere else on your disk, its shader files and the pictures' credits.
-  Send that one file and the design arrives whole. Pencraft opens bundles
+  Send that one file and the design arrives whole. Quill opens bundles
   like `.pen` files, and File › Save As .pen File… turns one back into a
   `.pen` file with its pictures beside it. The assistant saves a bundle
-  when it is given a path ending in `.pencraft`.
-- **Pencraft says what only it draws.** A design saved as a `.pen` file
+  when it is given the path of a bundle file.
+- **Quill says what only it draws.** A design saved as a `.pen` file
   under a new name tells you when it uses something other programs that
   open `.pen` files leave out: connectors, masks, materials, pattern
   fills, component states, text on a circle or along a line.
-- **Files from a newer Pencraft.** A file a newer version wrote opens with
+- **Files from a newer Quill.** A file a newer version wrote opens with
   a note that this version may not draw all of it. What it doesn't know is
   kept when you save.
 
 ### Changed
 
-- **A mark of Pencraft's own in `.pen` files.** Every save writes a key
-  `pencraft` with the number of Pencraft's format and the names of what
-  the design uses that only Pencraft draws. Other programs ignore it.
+- **A mark of Quill's own in `.pen` files.** Every save writes a key
+  `quill` with the number of Quill's format and the names of what
+  the design uses that only Quill draws. Other programs ignore it.
 
 ## [0.3.13] - 2026-11-18
 
-Pencraft has an icon of its own.
+Quill has an icon of its own.
 
 <!-- required -->
 
 ### Added
 
-- **An icon.** Pencraft has an icon of its own: a pen nib setting a point
+- **An icon.** Quill has an icon of its own: a pen nib setting a point
   of a path. It is on the app in the Dock and the Finder on a Mac, and on
   the program, its shortcuts, the taskbar, `.pen` files and the installers
   on Windows.
 
 ## [0.3.12] - 2026-11-18
 
-Fonts are right again while Pencraft works in the background.
+Fonts are right again while Quill works in the background.
 
 ### Fixed
 
-- **Fonts while Pencraft is in the background.** When an AI client opened
-  a document or wrote text while Pencraft's window was hidden or behind
+- **Fonts while Quill is in the background.** When an AI client opened
+  a document or wrote text while Quill's window was hidden or behind
   other windows, a font that hadn't been used since the app started was
   never loaded: after a wait of three seconds the text was measured and
   drawn in Arial instead, in screenshots, exports and the boxes the model
@@ -687,7 +722,7 @@ Logos in every style, shapes that cut what is inside them, and text round circle
   more), looks for one idea, draws three rough marks in black, keeps the
   best and builds it exactly. A detailed logo is built in passes, from the
   silhouette to the fine lines, and comes with a small version for favicon
-  sizes. Pencraft has a `logos` skill for this, with the rules of each
+  sizes. Quill has a `logos` skill for this, with the rules of each
   style, the numbers and worked logos.
 - **A logo is checked as a logo.** Every picture a model takes of a logo
   now comes with the same logo drawn 24 pixels small, and with what the app
@@ -702,7 +737,7 @@ Logos in every style, shapes that cut what is inside them, and text round circle
   weight its family lacks was drawn in the nearest one without a word; a
   model is now told which weight was drawn.
 - **A model is told where letters are.** A text's box is taller than its
-  letters, so names sat too high or too low beside a mark. Pencraft now
+  letters, so names sat too high or too low beside a mark. Quill now
   gives a model the box round the letters as drawn.
 - **A change that changes nothing fails.** An update a model sent with
   its properties in the wrong place was answered as done; it now says
@@ -727,7 +762,7 @@ Watch a model build its design step by step, and a message line that reads well.
   dot again before it goes.
 - **A model keeps every part of a design inside its frame.** A background
   or a glow larger than the frame used to pass as long as the frame cut it
-  off, and its box then lay over the designs beside it. Pencraft now tells
+  off, and its box then lay over the designs beside it. Quill now tells
   the model about any layer that reaches over the edge of its frame, and
   the guide says how to build it inside.
 
@@ -751,7 +786,7 @@ Draw and edit connectors on the canvas, and zoom without stalls.
 ### Changed
 
 - **Zooming no longer stalls on designs with glass, blurs and shadows.**
-  Each time the zoom passed a doubling, Pencraft re-made every effect in
+  Each time the zoom passed a doubling, Quill re-made every effect in
   the design, which froze the window for up to seconds. It now keeps
   drawing while you zoom, re-makes only what is on screen once the zoom
   rests, and fills in the rest while you look.
@@ -796,7 +831,7 @@ Wires that follow their nodes, components with states, and pattern fills.
 
 ## [0.3.7] - 2026-11-17
 
-The lists you choose from look like the rest of Pencraft.
+The lists you choose from look like the rest of Quill.
 
 ### Changed
 
@@ -815,7 +850,7 @@ A new settings window, and updates that arrive within minutes.
   a tool or a provider by its name and takes you to its page.
 - **Follow the computer's look.** Theme now offers System beside Light and
   Dark (Settings → General).
-- **Check now.** The Updates card says when Pencraft last looked for a new
+- **Check now.** The Updates card says when Quill last looked for a new
   version and looks again at a click.
 - **Test connection** in a provider's form asks the provider for its models
   and says whether it answered.
@@ -836,7 +871,7 @@ A new settings window, and updates that arrive within minutes.
   to connect an app, one app at a time.
 - The keys for Pexels and Pixabay moved to Settings → Images.
 - A form's buttons stay in a bar under it, which says what is still missing.
-- **Pencraft looks for a new version every 5 minutes** instead of every
+- **Quill looks for a new version every 5 minutes** instead of every
   6 hours. You can choose 15 minutes, an hour or a day instead; a saved
   "Every 6 hours" becomes 5 minutes.
 - Switches are larger.
@@ -851,7 +886,7 @@ A new settings window, and updates that arrive within minutes.
 - **Screens no longer come in a box with their name on it twice.** An
   assistant used to put each screen into a grey container with a caption
   that repeated the name the canvas already shows above it. Assistants are
-  now told that a screen is a frame of its own, and Pencraft points the
+  now told that a screen is a frame of its own, and Quill points the
   container out when one is made anyway, with or without a caption, and
   again whenever the assistant looks at its work.
 
@@ -861,9 +896,9 @@ The Mac app is signed and checked by Apple.
 
 ### Fixed
 
-- **No more "Apple could not verify Pencraft" on the Mac.** A downloaded
+- **No more "Apple could not verify Quill" on the Mac.** A downloaded
   copy used to be stopped at its first start and had to be allowed in
-  System Settings. Pencraft is now signed with a Developer ID and notarised
+  System Settings. Quill is now signed with a Developer ID and notarised
   by Apple, and opens like any other app.
 
 ### Changed
@@ -881,7 +916,7 @@ An update card that gets out of the way, and updates that can be required.
 - **Fold the update card away.** The arrow in its corner shrinks the card to
   a small pill that still says there is an update, and how far its download
   is. A click opens it again.
-- **Choose how often Pencraft looks for a new version**: every hour, every
+- **Choose how often Quill looks for a new version**: every hour, every
   6 hours or every day (Settings → General → Updates). It now also looks
   while the window is left alone, and a version answered with "Later" is
   offered again at the next look.
@@ -957,7 +992,7 @@ A new home screen.
 ### Changed
 
 - **The home screen starts designs faster.** Describe a screen or a page in
-  the box at the top and press Return: Pencraft opens a new design and the
+  the box at the top and press Return: Quill opens a new design and the
   assistant starts drawing it, with the chat showing.
 - **Start at a screen size.** Beside the blank canvas and the starter board
   there are now a phone (390 × 844), a tablet (820 × 1180) and a desktop
@@ -969,15 +1004,15 @@ A new home screen.
 
 ## [0.3.0] - 2026-11-16
 
-Pencraft installs its own updates.
+Quill installs its own updates.
 
 ### Changed
 
 - **Updates install themselves.** The card that offers a new version now has
-  **Update and restart**: Pencraft downloads the new version, checks it,
+  **Update and restart**: Quill downloads the new version, checks it,
   asks about unsaved designs, installs it and starts again. No browser and
   no setup wizard. This version still has to be installed by hand; the ones
-  after it arrive this way, for a Pencraft installed with the setup wizard
+  after it arrive this way, for a Quill installed with the setup wizard
   on Windows or as an app on a Mac. Other copies keep the download in the
   browser.
 - **The update card reads better.** What is new is shown as paragraphs and a
@@ -1057,47 +1092,10 @@ macOS.
 - **An assistant in the app** that designs and changes the document in
   front, through Claude Code or a provider's API with your key, and a second
   model that reviews each finished design.
-- **`pencraft mcp`**, so other AI clients can read and change open
+- **`quill mcp`**, so other AI clients can read and change open
   documents.
 - **Installers.** A setup wizard, an MSI and the plain program for Windows,
   and a disk image for Apple Silicon and Intel Macs.
-- **A card that offers newer versions.** Pencraft asks GitHub for the latest
+- **A card that offers newer versions.** Quill asks GitHub for the latest
   release when it starts and once a day, and shows what is new. A setting
   and `--no-update-check` switch it off.
-
-[Unreleased]: https://github.com/AsP3X/pencraft/compare/v0.4.2...HEAD
-[0.4.2]: https://github.com/AsP3X/pencraft/compare/v0.4.1...v0.4.2
-[0.4.1]: https://github.com/AsP3X/pencraft/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/AsP3X/pencraft/compare/v0.3.28...v0.4.0
-[0.3.28]: https://github.com/AsP3X/pencraft/compare/v0.3.27...v0.3.28
-[0.3.27]: https://github.com/AsP3X/pencraft/compare/v0.3.26...v0.3.27
-[0.3.26]: https://github.com/AsP3X/pencraft/compare/v0.3.25...v0.3.26
-[0.3.25]: https://github.com/AsP3X/pencraft/compare/v0.3.24...v0.3.25
-[0.3.24]: https://github.com/AsP3X/pencraft/compare/v0.3.23...v0.3.24
-[0.3.23]: https://github.com/AsP3X/pencraft/compare/v0.3.22...v0.3.23
-[0.3.22]: https://github.com/AsP3X/pencraft/compare/v0.3.21...v0.3.22
-[0.3.21]: https://github.com/AsP3X/pencraft/compare/v0.3.20...v0.3.21
-[0.3.20]: https://github.com/AsP3X/pencraft/compare/v0.3.19...v0.3.20
-[0.3.19]: https://github.com/AsP3X/pencraft/compare/v0.3.18...v0.3.19
-[0.3.18]: https://github.com/AsP3X/pencraft/compare/v0.3.17...v0.3.18
-[0.3.17]: https://github.com/AsP3X/pencraft/compare/v0.3.16...v0.3.17
-[0.3.16]: https://github.com/AsP3X/pencraft/compare/v0.3.15...v0.3.16
-[0.3.15]: https://github.com/AsP3X/pencraft/compare/v0.3.14...v0.3.15
-[0.3.14]: https://github.com/AsP3X/pencraft/compare/v0.3.13...v0.3.14
-[0.3.13]: https://github.com/AsP3X/pencraft/compare/v0.3.12...v0.3.13
-[0.3.12]: https://github.com/AsP3X/pencraft/compare/v0.3.11...v0.3.12
-[0.3.11]: https://github.com/AsP3X/pencraft/compare/v0.3.10...v0.3.11
-[0.3.10]: https://github.com/AsP3X/pencraft/compare/v0.3.9...v0.3.10
-[0.3.9]: https://github.com/AsP3X/pencraft/compare/v0.3.8...v0.3.9
-[0.3.8]: https://github.com/AsP3X/pencraft/compare/v0.3.7...v0.3.8
-[0.3.7]: https://github.com/AsP3X/pencraft/compare/v0.3.6...v0.3.7
-[0.3.6]: https://github.com/AsP3X/pencraft/compare/v0.3.5...v0.3.6
-[0.3.5]: https://github.com/AsP3X/pencraft/compare/v0.3.4...v0.3.5
-[0.3.4]: https://github.com/AsP3X/pencraft/compare/v0.3.3...v0.3.4
-[0.3.3]: https://github.com/AsP3X/pencraft/compare/v0.3.2...v0.3.3
-[0.3.2]: https://github.com/AsP3X/pencraft/compare/v0.3.1...v0.3.2
-[0.3.1]: https://github.com/AsP3X/pencraft/compare/v0.3.0...v0.3.1
-[0.3.0]: https://github.com/AsP3X/pencraft/compare/v0.2.1...v0.3.0
-[0.2.1]: https://github.com/AsP3X/pencraft/compare/v0.2.0...v0.2.1
-[0.2.0]: https://github.com/AsP3X/pencraft/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/AsP3X/pencraft/releases/tag/v0.1.0

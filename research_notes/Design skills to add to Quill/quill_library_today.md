@@ -1,7 +1,7 @@
-# Pencraft's design library today (working tree of 20 November 2026, HEAD 9e79a84, v0.3.26)
+# Quill's design library today (working tree of 20 November 2026, HEAD 9e79a84, v0.3.26)
 
 All sources are files in the repository, cited as `path:line`. Paths are relative to
-`C:\Users\asp3x\Documents\development\pencraft`. "Not verified" means I did not open that text; see each Gaps list.
+`C:\Users\asp3x\Documents\development\quill`. "Not verified" means I did not open that text; see each Gaps list.
 Read fully: `app/src/craft.rs`, `app/src/skills.rs`, `app/MECHANICS.md`, `app/src/agent.rs:1-330` (the whole GUIDE),
 `app/skills/ui-components/SKILL.md`, `reports/UI component library lessons.md`, `app/src/chat/critic.rs:1-90`.
 Read by headings and targeted grep only: the reference files of all skills, the SKILL.md bodies of liquid-glass,
@@ -28,14 +28,14 @@ liquid-glass
 - SKILL.md sections: 1 what each surface is made of; 2 something to bend; 3 apply the material; 4 what a live system would adapt; 5 shape; 6 bars; 7 glass group; 8 glass over scrolling content; 9 colour and legibility; 10 workflow; 11 when it looks wrong — `app/skills/liquid-glass/SKILL.md:23,46,64,88,105,119,142,157,177,190,208`.
 - Component headings in `references/components.md`: Tab bar with search (:28); Toolbar: back button, grouped actions, primary action (:54); Round button and prominent button (:73); Segmented control (:87); Search field (:101); Slider and toggle (:112); Half-height sheet (:134); Alert (:149); Menu, popover, action sheet (:166); Sidebar (tablet and desktop) (:187); Media transport (clear glass over artwork) (:209); Toast (:227); A frosted panel in content (:235).
 - `references/tokens.md`: The variables (:6), The four looks (:45), Retuning a preset (:71), The numbers (`advanced`) (:84), Sizes that fit this design language (:106): desktop window 1280 x 800 with 32-36 toolbar controls and a 240-260 sidebar; phone 393 x 852, tab bar 62 high, titles 34/17 (:108-116).
-- `references/design-language.md` headings: Two layers, What makes it read as glass, What a live system adapts, Shape, Bars, Sheets/menus/alerts, Scroll edge effect, Colour and type, What Pencraft does not do (:7-75). Not done: motion, touch glow, corner smoothing, variable blur, glass on shapes other than frame/rectangle/whole ellipse (:75-80).
+- `references/design-language.md` headings: Two layers, What makes it read as glass, What a live system adapts, Shape, Bars, Sheets/menus/alerts, Scroll edge effect, Colour and type, What Quill does not do (:7-75). Not done: motion, touch glow, corner smoothing, variable blur, glass on shapes other than frame/rectangle/whole ellipse (:75-80).
 - Its own check tool is `check_glass` — `app/src/agent.rs:291-293`, `app/MECHANICS.md:265`.
 
 ui-components
 - Description: buttons, inputs, selects, checkboxes, switches, tabs, cards, tables, dialogs, menus, popovers, tooltips, toasts, drawers, command palettes; triggers on a component, component set, design system or UI kit, a form, a settings screen or dialog, shadcn/ui, Radix, Base UI, Sonner, Vaul, cmdk, "standard, default or plain controls", states. "Do not use for glass or translucent surfaces (the liquid-glass skill), nor for posters, landing pages and other designs with a look of their own." — `app/skills/ui-components/SKILL.md:3`.
 - Six hard rules (build what was named; every value a variable; one height per row; 1-wide lines; states as frames; text 14, nothing above 18) — `SKILL.md:20-31`.
 - Two presets only: Classic (36 high, shadcn Vega) and Compact (32, Nova) — `SKILL.md:58-61`; request-to-preset table — `SKILL.md:38-45`.
-- Sections: read the request, tokens, sizes and type, lines/corners/elevation, states, overlays in a still picture, workflow, checklist, what Pencraft cannot draw, when it looks wrong — `SKILL.md:33,50,63,86,106,135,161,180,190,202`.
+- Sections: read the request, tokens, sizes and type, lines/corners/elevation, states, overlays in a still picture, workflow, checklist, what Quill cannot draw, when it looks wrong — `SKILL.md:33,50,63,86,106,135,161,180,190,202`.
 - `references/controls.md` headings: Button (:26), Input (:69), Select (:96), Checkbox, radio, switch (:108), Slider (:142), Badge (:153), Tabs (:166), Field (:186), Focus and invalid: the ring wrapper (:205), State board (:236).
 - `references/overlays.md` headings: Menu (:8), Popover (:47), Tooltip (:62), Dialog (:75), Drawer (:131), Toast (:156), Command palette (:184).
 - `references/data.md` headings: Card (:7), Table (:34), List row (:66), Avatar (:84), Alert (:97), Empty state (:115), Skeleton, progress, separator (:136), Kbd and breadcrumb (:161).
@@ -79,7 +79,7 @@ Requests that no skill covers (keyword counts are case-insensitive greps over GU
 - Dashboards: 1 hit in CRAFT (the list of working screens, `craft.rs:47`), 0 in GUIDE, 0 in skills.
 
 ### Inferences
-- Because a named reference switches off the dealt directions and the review's default-face remark (`chat.rs:1020`, `review.rs:1007`) and tells the model to keep "that reference's face, palette, measures and states" (`craft.rs:28-34`), a request for Material 3, Fluent, Carbon, Ant or Apple HIG (non-glass) today removes Pencraft's originality machinery while supplying no numbers: the model must draw the system from memory.
+- Because a named reference switches off the dealt directions and the review's default-face remark (`chat.rs:1020`, `review.rs:1007`) and tells the model to keep "that reference's face, palette, measures and states" (`craft.rs:28-34`), a request for Material 3, Fluent, Carbon, Ant or Apple HIG (non-glass) today removes Quill's originality machinery while supplying no numbers: the model must draw the system from memory.
 - liquid-glass is the only skill with platform-native (iOS) component anatomy; ui-components is web/desktop-library anatomy with a short phone column (`ui-components/SKILL.md:79`). A plain, non-glass native iOS or Android screen has no component source.
 - The exclusion clauses of ui-components and logos name exactly the kinds that have no skill (posters, landing pages, illustration, icon sets), so they are the most natural names for new skills.
 
@@ -167,7 +167,7 @@ Review checks (plan table at `reports/...lessons.md:194-213`)
 - New since the plan: bare-screen-without-device note (`review.rs:1248-1300`, `MECHANICS.md:262`), logo counts (`review.rs:1316-1422`), list ending on a bar and trailing rule (`review.rs:652-734`), container around a screen (`agent.rs:204-209`).
 
 Engine gaps (plan table at `reports/...lessons.md:219-230`)
-- Shadow `spread`: DONE in 0.3.21 — `MECHANICS.md:71-72`, `CHANGELOG.md:149`. Not taught: GUIDE's Effects section lists colour, offset, blur only (`agent.rs:122-125`), and ui-components still says "A shadow that spreads" is missing (`SKILL.md:195`) and "They have no spread, which Pencraft does not have" (`references/tokens.md:97`).
+- Shadow `spread`: DONE in 0.3.21 — `MECHANICS.md:71-72`, `CHANGELOG.md:149`. Not taught: GUIDE's Effects section lists colour, offset, blur only (`agent.rs:122-125`), and ui-components still says "A shadow that spreads" is missing (`SKILL.md:195`) and "They have no spread, which Quill does not have" (`references/tokens.md:97`).
 - Tabular numerals / OpenType features: OPEN — no `tabular`, `tnum` or `fontFeature` in `app/src` or `pen-doc/src` except a world's wording (`craft.rs:222`); `SKILL.md:194`.
 - Variants and states: DONE as component `states` in 0.3.8 — `MECHANICS.md:13`, `agent.rs:154-159`, `CHANGELOG.md:474`. ui-components still lists "Variants and states on a component" as missing (`SKILL.md:197`), builds states "as overrides on an instance" (`SKILL.md:108`) and contains no `"states"` key (0 hits in all skills).
 - Colour variable with alpha at the use site: DONE — `{"type":"color","color":"$name","opacity":..}` (`agent.rs:109-110`, `MECHANICS.md:14`).
@@ -209,7 +209,7 @@ spread and shader effects are taught nowhere.
 - Pictures: `generate_image` (seven aspects, normal/large, transparent on OpenAI only) and `edit_image` (Gemini only) — `MECHANICS.md:229,235-236`, `agent.rs:162-179,321-330`. Web: `search_web`, `read_web_page`, `search_images`, `download_image` (DuckDuckGo, Openverse, Wikimedia Commons, optional Pexels and Pixabay keys) — `agent.rs:181-188`, `app/AI.md:192-214`. Skills: 0 mentions of `generate_image` or `search_images`.
 - `ask_user`: the assistant can ask a question with tickable answers — tool list in `agent.rs`, `MECHANICS.md:301`, `CHANGELOG.md:300`.
 - Icons: Lucide only (all of it), Feather names mapped — `MECHANICS.md:227`, `agent.rs:83-87`.
-- Export: PNG, JPEG, WebP, SVG and a vector PDF with real text and embedded fonts, one page sized to the layers — `MECHANICS.md:181-185`. Bundles (`.pencraft`) — `MECHANICS.md:19`.
+- Export: PNG, JPEG, WebP, SVG and a vector PDF with real text and embedded fonts, one page sized to the layers — `MECHANICS.md:181-185`. Bundles of earlier versions — `MECHANICS.md:19`.
 - Model fields that exist but GUIDE does not name: `context`, `flipX`/`flipY` — `model.rs:233,248-251`; `locked` — `MECHANICS.md:127`.
 - "Not in this version" (verbatim list): chips for skills, files and web elements; chat modes; Codex and OpenAI-style providers as the chat's assistant; Markdown in the assistant's words; the generating effect on placeholder frames; live browser nodes; scripts; shader fills; in shader effects `@time`, `@mouse`, `@sdf`, `@mipmap`; effects' blend modes; pictures from web addresses; icons from libraries other than Lucide and Feather (Material Symbols, Phosphor); icon `weight`; script layers; Figma import; snapshots; copy-as and code export; SVG groups, transforms and per-shape colours on import; comments; opening files from the Finder on a Mac; group scaling inside a layout — `MECHANICS.md:305-310`.
 - Further limits stated elsewhere: no tabular figures, no ellipsis truncation, no dashed shape strokes, no motion (`ui-components/SKILL.md:190-200`); PDF is one page (`MECHANICS.md:185`); effects are CPU-drawn pictures (`MECHANICS.md:78`).
@@ -258,16 +258,16 @@ under 1,024 characters of description and 500 lines of SKILL.md.
 
 ### Cited Findings
 - Layout: `app/skills/<name>/SKILL.md` with `name` and `description` front matter and reference files beside it; registered by adding a `Skill { name, files: &[(MAIN, include_str!(..)), ("references/x.md", include_str!(..))] }` entry to `ALL` — `app/src/skills.rs:1-6,22-63`.
-- Front matter in use: `name`, `description`, `license: Apache-2.0 with Commons Clause`, `metadata: product: pencraft, version` — `app/skills/ui-components/SKILL.md:1-8`. `front()` reads single-line `key: value` only — `skills.rs:67-71`.
+- Front matter in use: `name`, `description`, `license: Apache-2.0 with Commons Clause`, `metadata: product: quill, version` — `app/skills/ui-components/SKILL.md:1-8`. `front()` reads single-line `key: value` only — `skills.rs:67-71`.
 - The index sentence and one line per skill (`- \`name\`: description`) go into `get_guide` and into the chat brief — `skills.rs:99-112`, `craft.rs:399-401`, `chat.rs:98`.
-- Tools: `list_skills` (name, description, files) and `read_skill(name, file?)` with helpful errors — `skills.rs:114-133`, `agent.rs:241-252`. CLI: `pencraft skills`, `show NAME [FILE]`, `install [--project DIR | --dir DIR]` writing to `.agents/skills` and `.claude/skills` — `skills.rs:19-20,171-225`, `app/AI.md:300-332`.
+- Tools: `list_skills` (name, description, files) and `read_skill(name, file?)` with helpful errors — `skills.rs:114-133`, `agent.rs:241-252`. CLI: `quill skills`, `show NAME [FILE]`, `install [--project DIR | --dir DIR]` writing to `.agents/skills` and `.claude/skills` — `skills.rs:19-20,171-225`, `app/AI.md:300-332`.
 - Format test: front matter opens the file; name equals folder, lowercase letters/digits/single hyphens, at most 64; description 40 to 1,024 characters with no `<` or `>`; main file under 500 lines; every backticked `references/*.md` named in any file must exist; every file must be named in SKILL.md — `skills.rs:255-281`.
 - Layer test: every fenced `json` block that is one layer (no `...`, no `<`, one top-level object with a `type`) must deserialize as a `Node`, with valid material and glass-group fields; more than 50 layers overall — `skills.rs:283-317`.
 - Per-skill tests: ui-components' tokens plus every block must load as one document, resolve all refs, hold at least 20 reusable components and produce no review mistakes and no advice in Light and in Dark — `skills.rs:319-376`; devices template and every iPhone row must pass `device_note` and `mistakes_in`, with status-bar positions checked — `skills.rs:378-486`.
 - A hard-coded expectation must be edited when a skill is added: install order `["liquid-glass", "ui-components", "devices", "logos"]` and `list()["skills"][0]` — `skills.rs:488-505`.
 - Other places a skill is wired in today: word lists and per-message notes for references, devices and logos (`craft.rs:289-381`, `chat.rs:1019-1028`); CRAFT sections that send the model to a skill (`craft.rs:133-163`); review switches by request (`app/src/app/tools.rs:614-650`); critic classes (`critic.rs:34-44`); the skills table in `app/AI.md:300-309`; MECHANICS "Skills" row (`MECHANICS.md:264`).
 - Conventions the existing skills follow: decision-first SKILL.md with numbered sections, hard rules, a workflow, a checklist and a "when it looks wrong" table; references with ready JSON and stable id prefixes (`ui-`); one tokens file with a `set_variables` call — `ui-components/SKILL.md:20-31,161-213`, `liquid-glass/SKILL.md:190,208`; the plan's authoring advice at `reports/UI component library lessons.md:178`.
-- Fresh-agent harness: start a private Pencraft, give a prompt file to a new agent, collect its friction report — `docs/ui-components/tests/README.md` ("Running one").
+- Fresh-agent harness: start a private Quill, give a prompt file to a new agent, collect its friction report — `docs/ui-components/tests/README.md` ("Running one").
 
 ### Inferences
 - Every description is paid for in every conversation (index in the brief, `chat.rs:98`), and descriptions are the only routing signal for MCP clients; skills with a deterministic trigger (devices, logos, named references) additionally get a word list and an injected note. A new skill for, say, charts or diagrams would fit that pattern (word list + note + optional review switch).

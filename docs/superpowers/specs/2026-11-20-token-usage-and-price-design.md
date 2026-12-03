@@ -4,7 +4,7 @@ Date: 2026-11-20. Status: built; not committed; plan in `docs/superpowers/plans/
 
 ## Goal
 
-The chat says how many tokens an answer took and what it cost, for every engine and every provider Pencraft
+The chat says how many tokens an answer took and what it cost, for every engine and every provider Quill
 can reach, by the price that provider charges for that model. Where a number isn't known the chat says less,
 never a guess.
 
@@ -93,7 +93,7 @@ Best first; the first that knows the model decides.
 A provider is found in the list by this table for the known ones, and for a provider the user added by its
 address (the list's `api` field, compared without the slash at the end):
 
-| Pencraft | models.dev |
+| Quill | models.dev |
 |---|---|
 | OpenAI ChatGPT | `openai` |
 | Anthropic Claude Code | `anthropic` |
@@ -136,7 +136,7 @@ The Messages API may hand a request to another model (`fallbacks`); the request 
     times that (so in millionths of a millionth of a dollar; a `u64` holds 18 million dollars). Sums are exact
     and `Entry` stays `Eq`; dollars appear only in the words.
 - `chat::prices` (new, `src/chat/prices.rs`):
-  - reads the price list from `~/.pencraft/prices.json`, a cut of models.dev down to every provider's address
+  - reads the price list from `~/.quill/prices.json`, a cut of models.dev down to every provider's address
     and its models' prices (so a provider added later is found without another fetch);
   - `Catalogue::models(address)`: the prices of that provider's models by name, from memory;
   - a refresh on a thread of its own when the app starts and the file is older than a day, the switch is on,

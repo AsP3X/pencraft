@@ -29,13 +29,13 @@ request is `{"type":"image","mime_type":"image/jpeg"|"image/png","data":"<base64
    needed.
 2. **The lite model takes a reference** and used it well, in spite of Google's "not optimized for multiple
    reference inputs". No special failure message is needed for references; the default model stays.
-3. **Six pictures and a 4096-pixel picture are accepted.** Pencraft's own limits (one to change, four
+3. **Six pictures and a 4096-pixel picture are accepted.** Quill's own limits (one to change, four
    references, 2048 pixels) are well inside what the service takes; they stay as limits of cost and size.
 4. **PNG input works**, so a picture with transparency can go as PNG.
 5. **A refusal comes as status 400 with an `error.code` that starts with `image_`** (seen: `image_recitation`).
    Stage 1 reads only a 2xx answer without a picture as a refusal; `gemini::read` must also read a 400 whose
    code starts with `image_` as `Failure::Refused` with the service's message. (Why a wrong `mime_type` leads
-   to this particular message is unclear; the kind is always right in Pencraft, since it is taken from the
+   to this particular message is unclear; the kind is always right in Quill, since it is taken from the
    bytes.)
 6. Results are JPEG at the size asked (`image_size`), not at the input's pixel size: a 4096-wide input comes
    back about 1200 wide at "1K".

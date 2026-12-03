@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Pencraft can make a picture from a description with an image model service the user has added, both through a new `generate_image` tool for AI models and through a "Generate Image…" dialog in the editor.
+**Goal:** Quill can make a picture from a description with an image model service the user has added, both through a new `generate_image` tool for AI models and through a "Generate Image…" dialog in the editor.
 
 **Architecture:** A new `imagery` module holds everything that is not egui: the request and failure types, one file per kind of service (Gemini, OpenAI) that turns a request into an HTTP body and an answer into bytes, a store that writes the picture beside the document with a credits file, and a job that runs all of it on a worker thread. The app parks a `generate_image` tool call until its job ends, exactly as it already parks calls while the user drags. Settings get an Images page; the dialog reuses the same job.
 
@@ -25,7 +25,7 @@ All paths are relative to `app/` (the Cargo workspace root). Run every command f
 - egui is a fork: use `egui::Id::unique(..)` and `ui.scope_id()`, never `Id::new` or `Ui::id`. When an egui call in this plan does not compile, copy the form the nearest existing code uses (`src/settings.rs`, `src/find.rs`).
 - **Nothing is committed unless the user has asked for commits.** Each task ends with a "Checkpoint" step: run the named tests; commit only if the user said so.
 
-**The dead-code trap.** Code added in Tasks 1 to 7 is used only by its own tests until Task 8 wires it into the app. `cargo test` passes during that time; `cargo clippy` and a plain `cargo build` do **not** (unused code is an error). So Tasks 1 to 7 are verified with `cargo test -p pencraft <filter>` only, and `scripts/check.sh` must pass from Task 8 on. Do not "fix" the lint in between.
+**The dead-code trap.** Code added in Tasks 1 to 7 is used only by its own tests until Task 8 wires it into the app. `cargo test` passes during that time; `cargo clippy` and a plain `cargo build` do **not** (unused code is an error). So Tasks 1 to 7 are verified with `cargo test -p quill <filter>` only, and `scripts/check.sh` must pass from Task 8 on. Do not "fix" the lint in between.
 
 **Two deviations from the spec, on purpose:**
 
@@ -87,7 +87,7 @@ Add inside `mod tests` in `src/agent.rs`:
 
 - [ ] **Step 2: Run it to see it fail**
 
-Run: `cargo test -p pencraft unbase64`
+Run: `cargo test -p quill unbase64`
 Expected: does not compile, `cannot find function unbase64`.
 
 - [ ] **Step 3: Write the function**
@@ -125,12 +125,12 @@ pub fn unbase64(text: &str) -> Option<Vec<u8>> {
 
 - [ ] **Step 4: Run the test**
 
-Run: `cargo test -p pencraft unbase64`
+Run: `cargo test -p quill unbase64`
 Expected: 1 passed.
 
 - [ ] **Step 5: Checkpoint**
 
-Run: `cargo test -p pencraft base64` — expected: 2 passed. Commit only if the user asked for commits (`git add app/src/agent.rs && git commit -m "Read base64"`).
+Run: `cargo test -p quill base64` — expected: 2 passed. Commit only if the user asked for commits (`git add app/src/agent.rs && git commit -m "Read base64"`).
 
 ---
 
@@ -207,7 +207,7 @@ mod tests {
 
 - [ ] **Step 3: Run them to see them fail**
 
-Run: `cargo test -p pencraft imagery::service`
+Run: `cargo test -p quill imagery::service`
 Expected: does not compile (`Aspect`, `Failure` not found).
 
 - [ ] **Step 4: Write the types and the call**
@@ -349,7 +349,7 @@ If `with_config().limit(..)` does not exist under that name in ureq 3.5, open `~
 
 - [ ] **Step 5: Run the tests**
 
-Run: `cargo test -p pencraft imagery::service`
+Run: `cargo test -p quill imagery::service`
 Expected: 3 passed.
 
 - [ ] **Step 6: Checkpoint**
@@ -446,7 +446,7 @@ Add `pub mod gemini;` to `src/imagery.rs`.
 
 - [ ] **Step 3: Run them to see them fail**
 
-Run: `cargo test -p pencraft imagery::gemini`
+Run: `cargo test -p quill imagery::gemini`
 Expected: does not compile (`body`, `read`, `endpoint`, `BASE` not found).
 
 - [ ] **Step 4: Write the service**
@@ -520,7 +520,7 @@ pub fn make(base: &str, request: &Request, key: &SecretString) -> Result<Made, F
 
 - [ ] **Step 5: Run the tests**
 
-Run: `cargo test -p pencraft imagery::gemini`
+Run: `cargo test -p quill imagery::gemini`
 Expected: 5 passed.
 
 - [ ] **Step 6: Checkpoint**
@@ -612,7 +612,7 @@ Add `pub mod openai;` to `src/imagery.rs`.
 
 - [ ] **Step 3: Run them to see them fail**
 
-Run: `cargo test -p pencraft imagery::openai`
+Run: `cargo test -p quill imagery::openai`
 Expected: does not compile.
 
 - [ ] **Step 4: Write the service**
@@ -693,7 +693,7 @@ pub fn make(base: &str, request: &Request, key: &SecretString) -> Result<Made, F
 
 - [ ] **Step 5: Run the tests**
 
-Run: `cargo test -p pencraft imagery::openai`
+Run: `cargo test -p quill imagery::openai`
 Expected: 5 passed. (If `size(Aspect(3, 2), false)` gives `1024x680` instead of `1024x688`, the rounding is wrong: 1024 × 2 / 3 = 682.67, and the nearest multiple of 16 is 688.)
 
 - [ ] **Step 6: Checkpoint**
@@ -729,7 +729,7 @@ mod tests {
     }
 
     fn folder(name: &str) -> PathBuf {
-        let folder = std::env::temp_dir().join(format!("pencraft-store-{name}-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-store-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         folder
@@ -765,7 +765,7 @@ mod tests {
     fn a_document_without_a_file_gets_a_full_path_under_the_home_folder() {
         let home = folder("home");
         let saved = save(None, Some(&home), &png(1, 1), "x", &json!({})).unwrap();
-        assert_eq!(saved.path.parent().unwrap(), home.join(".pencraft").join("images"));
+        assert_eq!(saved.path.parent().unwrap(), home.join(".quill").join("images"));
         assert_eq!(saved.url, saved.path.to_string_lossy().replace('\\', "/"));
         assert!(Path::new(&saved.url).is_absolute());
         std::fs::remove_dir_all(&home).unwrap();
@@ -797,7 +797,7 @@ Add `pub mod store;` to `src/imagery.rs`.
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `cargo test -p pencraft imagery::store`
+Run: `cargo test -p quill imagery::store`
 Expected: does not compile.
 
 - [ ] **Step 3: Write the store**
@@ -856,7 +856,7 @@ pub fn home() -> Option<PathBuf> {
 
 /// Writes the picture `bytes` (described as `prompt`) and files `credit` under its name.
 ///
-/// `document` is the document's `.pen` file; without one the picture goes to `.pencraft/images` under `home`.
+/// `document` is the document's `.pen` file; without one the picture goes to `.quill/images` under `home`.
 ///
 /// # Errors
 /// A sentence when the bytes aren't a picture or the folder can't be written; nothing is left behind then.
@@ -873,9 +873,9 @@ pub fn save(document: Option<&Path>, home: Option<&Path>, bytes: &[u8], prompt: 
     let beside = document.and_then(Path::parent).map(|folder| folder.join(FOLDER));
     let folder = beside
         .clone()
-        .or_else(|| home.map(|home| home.join(".pencraft").join(FOLDER)))
+        .or_else(|| home.map(|home| home.join(".quill").join(FOLDER)))
         .ok_or("There is no folder to keep the picture in: save the document first.")?;
-    let _one_at_a_time = FILING.lock().map_err(|_| "Filing pictures stopped working; restart Pencraft.".to_owned())?;
+    let _one_at_a_time = FILING.lock().map_err(|_| "Filing pictures stopped working; restart Quill.".to_owned())?;
     std::fs::create_dir_all(&folder).map_err(|error| format!("{}: {error}", folder.display()))?;
     // Human: a few letters from the clock tell two pictures of the same description apart; a name that is
     // taken all the same gets the next number.
@@ -911,7 +911,7 @@ pub fn shown(bytes: &[u8], side: u32) -> Result<Vec<u8>, String> {
 
 - [ ] **Step 4: Run the tests**
 
-Run: `cargo test -p pencraft imagery::store`
+Run: `cargo test -p quill imagery::store`
 Expected: 5 passed. (`stem(&"word ".repeat(30)).len()` is 39: eight words of four letters and seven dashes.)
 
 - [ ] **Step 5: Checkpoint**
@@ -1012,7 +1012,7 @@ mod tests {
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `cargo test -p pencraft imagery::tests`
+Run: `cargo test -p quill imagery::tests`
 Expected: does not compile.
 
 - [ ] **Step 3: Add the settings**
@@ -1031,7 +1031,7 @@ b) Remove the field `image_provider` (with its doc comment) from `struct Generat
 ```rust
 impl Default for Generation {
     fn default() -> Self {
-        Generation { html_metadata: false, svg_provider: "Pencraft".to_owned() }
+        Generation { html_metadata: false, svg_provider: "Quill".to_owned() }
     }
 }
 ```
@@ -1083,7 +1083,7 @@ In `src/settings.rs` remove the placeholder row and one divider, so lines 464-47
     let generation = &mut prefs.generation;
     row(ui, "Include HTML metadata when importing pages", None, palette, |ui| switch(ui, &mut generation.html_metadata, palette));
     divider(ui, palette);
-    row(ui, "Default SVG generation provider", None, palette, |ui| choice(ui, "svg-provider", &mut generation.svg_provider, &["Pencraft"], palette));
+    row(ui, "Default SVG generation provider", None, palette, |ui| choice(ui, "svg-provider", &mut generation.svg_provider, &["Quill"], palette));
 ```
 
 - [ ] **Step 4: Write the module root's code**
@@ -1099,9 +1099,9 @@ use crate::secrets::Vault;
 use service::{ASPECTS, Aspect, Failure, Made, Request};
 
 /// What a model or a person is told when no service is set up.
-pub const NO_SERVICE: &str = "No image service is set up. Add one with its API key in Settings → Images, or start Pencraft with GEMINI_API_KEY or OPENAI_API_KEY set.";
+pub const NO_SERVICE: &str = "No image service is set up. Add one with its API key in Settings → Images, or start Quill with GEMINI_API_KEY or OPENAI_API_KEY set.";
 
-/// The kinds of service Pencraft can talk to.
+/// The kinds of service Quill can talk to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     /// Google's Gemini image models.
@@ -1171,7 +1171,7 @@ pub enum KeyFrom {
     Keychain(String),
 }
 
-/// A service that can be asked: it has a kind Pencraft knows and a key.
+/// A service that can be asked: it has a kind Quill knows and a key.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ready {
     /// What the user calls it.
@@ -1295,8 +1295,8 @@ pub fn make(ready: &Ready, request: &Request, key: &SecretString) -> Result<Made
 
 - [ ] **Step 5: Run the tests**
 
-Run: `cargo test -p pencraft imagery`
-Expected: all `imagery::` tests pass (23 so far), and `cargo test -p pencraft settings` still passes.
+Run: `cargo test -p quill imagery`
+Expected: all `imagery::` tests pass (23 so far), and `cargo test -p quill settings` still passes.
 
 - [ ] **Step 6: Checkpoint**
 
@@ -1368,7 +1368,7 @@ Add `pub mod jobs;` to `src/imagery.rs`.
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `cargo test -p pencraft imagery::jobs`
+Run: `cargo test -p quill imagery::jobs`
 Expected: does not compile.
 
 - [ ] **Step 3: Write the job**
@@ -1485,12 +1485,12 @@ The `wake` closure is called by `spawn`'s closure after `send`; when the thread 
 
 - [ ] **Step 4: Run the tests**
 
-Run: `cargo test -p pencraft imagery::jobs`
+Run: `cargo test -p quill imagery::jobs`
 Expected: 2 passed (the panicking job prints a panic message to the test output; that is expected).
 
 - [ ] **Step 5: Checkpoint**
 
-Run: `cargo test -p pencraft imagery` — all pass. Commit only if the user asked (`git add app/src/imagery.rs app/src/imagery/jobs.rs`).
+Run: `cargo test -p quill imagery` — all pass. Commit only if the user asked (`git add app/src/imagery.rs app/src/imagery/jobs.rs`).
 
 ---
 
@@ -1583,7 +1583,7 @@ If `editor.undo` is private to `editor.rs`, assert on behaviour instead: call th
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `cargo test -p pencraft generate` and `cargo test -p pencraft app::pictures`
+Run: `cargo test -p quill generate` and `cargo test -p quill app::pictures`
 Expected: failures and compile errors (`takes_picture`, `fill_with` not found; `"generate_image"` missing).
 
 - [ ] **Step 3: The tool's schema and the guide**
@@ -1761,7 +1761,7 @@ impl App {
     /// What a `generate_image` call asks for, and the document it is about by a name that still finds it later.
     fn picture_order(&self, args: &Value) -> Result<(Order, Value), String> {
         if !self.prefs.get().images.assistant {
-            return Err("Generating pictures is turned off for AI models in Pencraft's settings (Images: \"Let the assistant generate pictures\").".to_owned());
+            return Err("Generating pictures is turned off for AI models in Quill's settings (Images: \"Let the assistant generate pictures\").".to_owned());
         }
         let tab = self.document(args)?;
         let editor = self.tabs.get(tab).ok_or("The document was closed.")?;
@@ -1861,7 +1861,7 @@ c) `state`: change its last line to add the services:
 
 - [ ] **Step 6: Run the tests**
 
-Run: `cargo test -p pencraft`
+Run: `cargo test -p quill`
 Expected: everything passes.
 
 - [ ] **Step 7: Run the whole gate**
@@ -1928,7 +1928,7 @@ Use the fake vault's real name and the real type of its `kept` map as they are i
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `cargo test -p pencraft settings::tests::an_image`
+Run: `cargo test -p quill settings::tests::an_image`
 Expected: does not compile.
 
 - [ ] **Step 3: The form and its saving**
@@ -2037,7 +2037,7 @@ The borrow of `saved` and `prefs.images.default` in `save_image_service` overlap
 
 - [ ] **Step 4: Run the tests**
 
-Run: `cargo test -p pencraft settings`
+Run: `cargo test -p quill settings`
 Expected: all pass.
 
 - [ ] **Step 5: The page**
@@ -2260,7 +2260,7 @@ Add `pub mod dialog;` to `src/imagery.rs`.
 
 - [ ] **Step 2: Run them to see them fail**
 
-Run: `cargo test -p pencraft imagery::dialog`
+Run: `cargo test -p quill imagery::dialog`
 Expected: does not compile.
 
 - [ ] **Step 3: Write the dialog**
@@ -2417,7 +2417,7 @@ Names to check against `src/theme.rs` before compiling, and what to do when one 
 
 - [ ] **Step 4: Run the tests**
 
-Run: `cargo test -p pencraft imagery::dialog`
+Run: `cargo test -p quill imagery::dialog`
 Expected: 2 passed.
 
 - [ ] **Step 5: The command, the menu and the action**
@@ -2593,14 +2593,14 @@ Add a section before `## Skills`:
 ```markdown
 ## Pictures
 
-Pencraft can have an image model make a picture: File → Generate Image…, or ask the assistant ("put a photo
+Quill can have an image model make a picture: File → Generate Image…, or ask the assistant ("put a photo
 of a red fox on this card"). It needs an image service: add one with its API key in Settings → Images
-(Google Gemini, OpenAI Images, or another service that speaks the OpenAI Images API), or start Pencraft with
+(Google Gemini, OpenAI Images, or another service that speaks the OpenAI Images API), or start Quill with
 `GEMINI_API_KEY` or `OPENAI_API_KEY` set. The model and the address can be changed there.
 
 A picture is saved as a file in an `images` folder beside the document, with a line in `images/credits.json`
 saying which service and model made it from which description. A document that has no file yet keeps its
-pictures in `~/.pencraft/images` until then.
+pictures in `~/.quill/images` until then.
 ```
 
 Add to `## Safety`:

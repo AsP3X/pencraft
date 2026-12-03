@@ -316,7 +316,7 @@ Roboto, Google Sans Flex and Material Symbols are open and can be bundled; Apple
 - Fluent's own web font stack falls back from Segoe UI to -apple-system, BlinkMacSystemFont and Roboto, which shows Microsoft's accepted substitution order off Windows. — [microsoft/fluentui tokens, fonts.ts](https://github.com/microsoft/fluentui/blob/master/packages/tokens/src/global/fonts.ts)
 
 ### Inferences
-- Bundle-safe set for Pencraft: Roboto / Roboto Flex and Google Sans Flex (Material), Inter as the SF Pro stand-in, Selawik (or Segoe UI by name with fallback) for Windows, and Lucide for icons. Request "SF Pro" or "Segoe UI Variable" by family name so the mock-up uses the real font only when the user's machine already has it.
+- Bundle-safe set for Quill: Roboto / Roboto Flex and Google Sans Flex (Material), Inter as the SF Pro stand-in, Selawik (or Segoe UI by name with fallback) for Windows, and Lucide for icons. Request "SF Pro" or "Segoe UI Variable" by family name so the mock-up uses the real font only when the user's machine already has it.
 - Drawing look-alike shapes (traffic lights, caption buttons, generic status-bar glyphs) is a design-convention matter, not a font-licence one; copying Apple's or Microsoft's actual glyph outlines into bundled assets is what the licences forbid.
 
 ### Gaps

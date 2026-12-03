@@ -11,10 +11,10 @@ binary format of our own, with no new dependency.
 `.pen` is supported for opening and as an export: a `.pen` file opens, and File › Export .pen File… writes
 one. It is no longer a format a document is saved as: every document that is saved lives in a `.quill` file.
 
-The app will be renamed from Pencraft to Quill. The save format takes the new name first, in this repo, under
+The app will be renamed from Quill to Quill. The save format takes the new name first, in this repo, under
 the app's present name. The app itself moves later, to a new repo; the old one stays until most users have
 updated, and says where the app went once it is retired. That move is not part of this spec, which uses
-today's names (`~/.pencraft`, `pencraft.iss`, the `pencraft` stamp key) where it points at what exists.
+today's names (`~/.quill`, `quill.iss`, the `quill` stamp key) where it points at what exists.
 
 `.quill` is also the ending of the backup files of Quill, a handwriting notes app for Android. Such a file
 does not start with our magic bytes, so it is refused with a sentence saying it is not a design.
@@ -22,33 +22,33 @@ does not start with our magic bytes, so it is refused with a sentence saying it 
 ## Behaviour
 
 - **Endings.** `.quill` is the new format, and the only one Save writes. `.pen` is the plain JSON document: it
-  opens, and is written only by an export. `.pencraft` (the zip bundle) still opens but is no longer written.
-- **What a packed file is** is read from its first bytes: a file ending `.quill` or `.pencraft` is opened as
+  opens, and is written only by an export. Older bundles (the zip bundle) still open but are no longer written.
+- **What a packed file is** is read from its first bytes: a file ending `.quill` or an older bundle's ending is opened as
   the new format when it starts with the `.quill` magic and as an old zip bundle when it starts with `PK`. So
   an old bundle renamed to `.quill` still opens. A file ending `.pen` that starts with either is refused with
   a sentence saying to give it the ending `.quill`.
 - **Save As.** It offers `.quill` only. A typed name gets `.quill` added after it (`home.v2` becomes
   `home.v2.quill`). A name ending `.pen` is refused with a sentence naming File › Export .pen File…, one ending
-  `.pencraft` with a sentence that it is no longer written.
+  an older bundle with a sentence that it is no longer written.
 - **Menu.** File › Export .pen File… (also in the window's own menu on Windows, and "Export as .pen file…" in
   the action search) writes the plain document under a chosen name, with the files it names copied beside it,
   never over a file there. It is an export: the tab keeps its file, working folder, name and unsaved changes.
-  A name ending `.quill` or `.pencraft` is refused; `.pen` is added after any other name. When the document
-  holds parts a newer Pencraft added, the sentence says they are not in the `.pen` file.
-- **An opened `.pen` or `.pencraft`.** Save writes the same name with the `.quill` ending beside it, the tab
+  A name ending `.quill` or an older bundle's is refused; `.pen` is added after any other name. When the document
+  holds parts a newer Quill added, the sentence says they are not in the `.pen` file.
+- **An opened `.pen` or older bundle.** Save writes the same name with the `.quill` ending beside it, the tab
   moves to that file, the pictures and files the document names come along, and a sentence says so. The file
   it was opened from is left as it is. When a file of that name is already there, Save As is asked instead.
 - **`save_document` (MCP).** It writes `.quill` files only. A `.pen` path is refused with a sentence naming
-  `.quill` and `export_document`, a `.pencraft` path with a sentence naming `.quill`. A document opened from a
-  `.pen` or `.pencraft` file and saved without a path goes to the `.quill` file beside it, or fails when that
+  `.quill` and `export_document`, an older bundle path with a sentence naming `.quill`. A document opened from a
+  `.pen` or older bundle and saved without a path goes to the `.quill` file beside it, or fails when that
   is there already.
 - **`export_document` (MCP).** Writes a `.pen` file as the menu's export does, through the same code.
 - **Import Image copies.** The picture is copied into the design's `images/` folder and named from there, for
-  every kind of document; one without a file yet uses `~/.pencraft/images` until it is saved, as generated
+  every kind of document; one without a file yet uses `~/.quill/images` until it is saved, as generated
   pictures do. No more full paths to the user's disk.
 - **Chat.** The conversation is saved in the file and comes back when the file is opened anywhere, also after
   it was renamed or moved. Details under *Chat* below.
-- **Windows.** The installer ties `.quill` to the app, beside `.pen` and `.pencraft`.
+- **Windows.** The installer ties `.quill` to the app, beside `.pen` and the older bundles.
 
 Not included: fonts in the file (names only, as now), task lists, pictures pasted into the chat, a small
 picture of the design stored in the file, shrinking pictures, saving only what changed, encryption, the
@@ -163,8 +163,8 @@ The chat block uses the same encoding.
 
 - **In the file.** The chat block holds what `chat::history` keeps today (`said` and `total`), without the
   design's path. A pasted picture is kept by its file name only, not its full path, and is looked for in
-  `~/.pencraft/chats/pictures`; where it is not there, the message shows the picture's name alone.
-- **While working.** The conversation is still written to `~/.pencraft/chats` as it goes, as now, so chatting
+  `~/.quill/chats/pictures`; where it is not there, the message shows the picture's name alone.
+- **While working.** The conversation is still written to `~/.quill/chats` as it goes, as now, so chatting
   does not make a design unsaved. That side file also notes the CRC-32 of the chat block it belongs to.
 - **Save** writes the conversation into the file and notes the new CRC in the side file.
 - **Open.** When the side file's noted CRC is the file's chat block's, the side file is used: it is the same
@@ -187,14 +187,14 @@ document in that folder. Discard removes it.
   already in use. It knows nothing about documents: it takes and gives entries (kind, name, bytes).
 - `app/src/bundle.rs`: keeps the working folder, `named`, `carry` and the limits. `pack` writes a `.quill`;
   `open` and `peek` read a `.quill` or an old zip by the first bytes. `ENDING` becomes `quill`; `is_bundle`
-  is true for `.quill` and `.pencraft`.
+  is true for `.quill` and older bundles.
 - `app/src/bundle/zip.rs`: the reader stays, the writer goes.
 - `app/src/chat/history.rs`: the conversation to and from a chat block, and the noted CRC.
 - `app/src/ops.rs` (`import_file`): copies through `imagery::store`, like a pasted picture.
 - `app/src/recover.rs`, `bundle::sweep`: the working folder in the recovery record.
 - `app/src/app.rs`, `menus.rs`, `palette.rs`, `agent.rs`, `app/tools.rs`, `app/pictures.rs`: endings, Save
   As, the export of a `.pen` file, the menu items, `save_document`, `export_document`.
-- `installer/pencraft.iss`: the `.quill` association.
+- `installer/quill.iss`: the `.quill` association.
 - `MECHANICS.md`, `mechanics.json`, `AI.md`, `CHANGELOG.md`: the rules and numbers above.
 
 ## Tests
@@ -205,13 +205,13 @@ document in that folder. Discard removes it.
 - `bundle::quill`: entries go in and come out the same; the same input gives the same bytes; two files with
   the same bytes take one block; pictures are stored and text is deflated; a cut-off file, a wrong offset, a
   length past the end and a wrong CRC in each part give the sentence they should.
-- `bundle`: a `.quill` packs, peeks and opens again; an old `.pencraft` still opens; a zip renamed to `.quill`
+- `bundle`: a `.quill` packs, peeks and opens again; an older bundle still opens; a zip renamed to `.quill`
   opens; names that lead outside are refused; a damaged picture is left out and the rest opens.
 - `chat::history`: a conversation goes into a block and back; the side file is used when its CRC matches and
   replaced when it does not; a pasted picture's full path is not in the block.
 - `ops`: an imported picture from outside the folder is copied and named from `images/`.
 - `recover`: a picture added to a `.quill` since the last save is there after Restore.
-- App: a new document saves as `.quill`; Save on a `.pen` or `.pencraft` document writes the `.quill` beside
+- App: a new document saves as `.quill`; Save on a `.pen` or older bundle document writes the `.quill` beside
   it, with the pictures it names, and does not overwrite one that is there; a `.pen` path is not saved to; an
   export writes the `.pen` file and its files and leaves the tab's path, working folder and unsaved changes
   alone; `export_document` and `save_document` refuse each other's endings.

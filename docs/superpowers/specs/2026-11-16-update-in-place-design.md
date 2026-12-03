@@ -4,7 +4,7 @@ Date: 2026-11-16. Status: approved, being built.
 
 ## Goal
 
-A newer version is installed from inside Pencraft: one click, no browser, no setup wizard, and the app comes
+A newer version is installed from inside Quill: one click, no browser, no setup wizard, and the app comes
 back up as the new version. Windows and macOS.
 
 ## Behaviour
@@ -17,11 +17,11 @@ back up as the new version. Windows and macOS.
 - Then the app quits the usual way, asking about each unsaved design. Cancelling there keeps the app open; the
   card then offers **Restart to update** without downloading again.
 - Windows: the setup wizard runs with `/SILENT` (a small progress window), into the folder and with the options
-  of the install it finds, and starts Pencraft again. An install for everyone asks for administrator rights once.
-- macOS: the new `Pencraft.app` is copied out of the disk image beside the running one; once the app has quit,
+  of the install it finds, and starts Quill again. An install for everyone asks for administrator rights once.
+- macOS: the new `Quill.app` is copied out of the disk image beside the running one; once the app has quit,
   a small script puts it in the old one's place and opens it.
 - A copy that can't replace itself: not installed by the setup wizard on Windows (the MSI, the plain program,
-  a development build), or on a Mac not inside `Pencraft.app` or in a folder that can't be written to.
+  a development build), or on a Mac not inside `Quill.app` or in a folder that can't be written to.
 - While the repository is private, the download uses the same GitHub sign-in the look does.
 
 Not included: downloading before the user asks, updating the MSI install, Linux.
@@ -29,7 +29,7 @@ Not included: downloading before the user asks, updating the MSI install, Linux.
 ## How
 
 - `update::Release` also names the installer file and the checksum file by their GitHub asset id. The download
-  address is built from the id (`/repos/AsP3X/pencraft/releases/assets/<id>`), so nothing in GitHub's answer
+  address is built from the id (`/repos/AsP3X/quill/releases/assets/<id>`), so nothing in GitHub's answer
   can send the download elsewhere.
 - `update::install` (new, `src/update/install.rs`): where this copy lives and whether it can be replaced; the
   download with progress and cancel; the checksum, computed by the system's own tool (`certutil`, `shasum`), so
@@ -37,7 +37,7 @@ Not included: downloading before the user asks, updating the MSI install, Linux.
 - `update::Updates` gains the card's stages: offered, downloading, ready.
 - `App` keeps the prepared update, asks the window to close, and starts the install in `on_exit`. Cancelling the
   unsaved question forgets it.
-- `installer/pencraft.iss`: a `[Run]` entry that starts Pencraft after a silent install asked for with
+- `installer/quill.iss`: a `[Run]` entry that starts Quill after a silent install asked for with
   `/RELAUNCH`, as the user who started the setup.
 
 ## Tests

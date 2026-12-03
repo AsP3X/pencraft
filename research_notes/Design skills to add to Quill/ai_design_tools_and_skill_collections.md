@@ -63,9 +63,9 @@ Every comparable product ships the same three layers: (a) a design-system layer 
 - Lovable templates split into Websites and Apps with subcategories Portfolio, SaaS, Blog, Internal Tools, Dashboards, Editorial, Developer Tools, Music, Ecommerce, Events, and audience filters (designers, marketers, educators, engineers, HR, nonprofits, sales, students...). — [Lovable templates](https://lovable.dev/templates)
 
 ### Inferences
-- The stable architecture across Pencil, Stitch, Claude Design, Subframe and Figma Make is: one persistent design-system document per project (tokens + component rules + do/don't), checked against the output, plus short task-type guides loaded on demand. Pencraft has the method guide and component skill but no per-project design-system document and no task-type guides.
-- Pencil's guideline topics are the closest direct benchmark for Pencraft: landing-page, mobile-app, web-app, slides, table, design-system (code and tailwind are irrelevant to a picture-only tool). Pencraft's four skills map onto none of those task types.
-- Self-check is now a product feature (Claude Design auto-corrects against the system; Impeccable's 62-rule detector; pptx's render-and-inspect loop; DESIGN.md `lint` with WCAG contrast). A deterministic checker over canvas nodes is feasible for Pencraft because the canvas is structured data.
+- The stable architecture across Pencil, Stitch, Claude Design, Subframe and Figma Make is: one persistent design-system document per project (tokens + component rules + do/don't), checked against the output, plus short task-type guides loaded on demand. Quill has the method guide and component skill but no per-project design-system document and no task-type guides.
+- Pencil's guideline topics are the closest direct benchmark for Quill: landing-page, mobile-app, web-app, slides, table, design-system (code and tailwind are irrelevant to a picture-only tool). Quill's four skills map onto none of those task types.
+- Self-check is now a product feature (Claude Design auto-corrects against the system; Impeccable's 62-rule detector; pptx's render-and-inspect loop; DESIGN.md `lint` with WCAG contrast). A deterministic checker over canvas nodes is feasible for Quill because the canvas is structured data.
 - Accepting user SKILL.md files (Pencil, Magic Patterns) is becoming table stakes, which shifts the value of built-ins towards what is hard to get elsewhere: canvas-specific guidance and curated data.
 
 ### Gaps
@@ -95,8 +95,8 @@ The most-installed design skills are almost all taste/anti-generic guidance (fro
 - Impeccable, Stitch skills and Anthropic's skills: see section 1.
 
 ### Inferences
-- Two skill shapes dominate: "taste prose with an anti-pattern list" (Anthropic, Impeccable, taste-skill) and "lookup tables keyed by product type" (UI UX Pro Max). Pencraft's method guide is the first shape; it has nothing of the second.
-- Style-specific skills exist as separate small units (glassmorphism, minimalist-ui, industrial-brutalist-ui), the same shape as Pencraft's liquid-glass. That pattern scales to more named styles.
+- Two skill shapes dominate: "taste prose with an anti-pattern list" (Anthropic, Impeccable, taste-skill) and "lookup tables keyed by product type" (UI UX Pro Max). Quill's method guide is the first shape; it has nothing of the second.
+- Style-specific skills exist as separate small units (glassmorphism, minimalist-ui, industrial-brutalist-ui), the same shape as Quill's liquid-glass. That pattern scales to more named styles.
 - Ideas that transfer directly to a static canvas: `break-ui` (worst-case content), `prototype`/`generate` (several variants side by side, natural on a canvas), `learn-taste` (persist user corrections), `critique`/`audit` (scored review), `bolder`/`quieter`/`distill` (directional refinement verbs).
 - brandkit ranks in the top 20 with 390K lifetime installs, evidence that brand-identity boards are a demanded output.
 
@@ -123,17 +123,17 @@ On UI-oriented tools the recurring categories are landing pages, dashboards, aut
 - UI UX Pro Max's 194 product types show which industries skill authors expect: SaaS, fintech, banking, clinics, e-commerce, restaurants, hotels, portfolios, agencies, habit trackers, meditation apps and so on. — [UI UX Pro Max README](https://raw.githubusercontent.com/nextlevelbuilder/ui-ux-pro-max-skill/main/README.md)
 
 ### Inferences
-- For a static-picture tool the highest-demand surfaces Pencraft does not yet guide are, in rough order: landing/marketing pages, dashboards (with charts), slide decks, social media graphics, posters/one-pagers, auth and onboarding screens, e-commerce screens, portfolio/blog pages.
+- For a static-picture tool the highest-demand surfaces Quill does not yet guide are, in rough order: landing/marketing pages, dashboards (with charts), slide decks, social media graphics, posters/one-pagers, auth and onboarding screens, e-commerce screens, portfolio/blog pages.
 - Slides, social graphics and posters need fixed-format knowledge (canvas sizes, safe areas, text-size floors) that UI guidance does not cover; this is a distinct knowledge type from UI patterns.
 
 ### Gaps
 - No verified category counts from Canva (HTTP 403), Figma Community, Dribbble (empty page) or Stitch's example gallery. From memory, unverified: Dribbble's shot filters are Animation, Branding, Illustration, Mobile, Print, Product Design, Typography, Web Design.
 - No usage statistics from any vendor on what prompts users actually send.
 
-## 4. Recurring categories Pencraft lacks
+## 4. Recurring categories Quill lacks
 
 ### Takeaway
-Measured against the products and skills above, Pencraft's biggest absences are a per-project design-system document, style/palette/font data tables, task-type guides (landing page, dashboard, mobile app, slides, social/poster), chart guidance, and a critique/audit pass.
+Measured against the products and skills above, Quill's biggest absences are a per-project design-system document, style/palette/font data tables, task-type guides (landing page, dashboard, mobile app, slides, social/poster), chart guidance, and a critique/audit pass.
 
 ### Cited Findings
 Each row: category, who ships it, how it is structured and triggered.
@@ -155,7 +155,7 @@ Each row: category, who ships it, how it is structured and triggered.
 - States and edge cases: Impeccable `harden` and `onboard` (empty states, first run), emil `break-ui`. — sources as above
 
 ### Inferences
-- Pencraft already covers: general method, one named style (liquid-glass), standard controls with tokens and states, device frames, logos. It lacks everything in the list above except partial overlap with states (inside ui-components).
+- Quill already covers: general method, one named style (liquid-glass), standard controls with tokens and states, device frames, logos. It lacks everything in the list above except partial overlap with states (inside ui-components).
 - Best fit for a picture-only tool (no motion, no code): DESIGN.md read/write; a style catalogue; palette and font-pairing tables keyed by product type; task guides for landing page, dashboard/web app, mobile app, slides, social graphics/poster; chart guidance; brand board; critique/audit with contrast checking; UX copy rules; worst-case-content and variant generation.
 - Poor fit: motion skills (a large share of public design skills), code-stack guidance, performance optimisation, image-to-code.
 - Social media graphics and illustration have strong demand evidence on Canva-type platforms but almost no public agent skill addressing them; this is a gap in the ecosystem rather than something to copy.
@@ -181,7 +181,7 @@ Published evidence is thin and qualitative. Anthropic's write-up claims the larg
 
 ### Inferences
 - Anti-pattern lists age: yesterday's recommended alternative becomes today's tell. Bundled style knowledge needs variety mechanisms (many presets, random or context-keyed selection, as taste-skill's layout "deal" script does) rather than one fixed good taste.
-- The direction of travel in 2026 is from prose guidance to guidance plus verification: plan tokens first, build, then check against the system or a rule set. For Pencraft that argues for a token-plan step and a post-draw check in addition to more skills.
+- The direction of travel in 2026 is from prose guidance to guidance plus verification: plan tokens first, build, then check against the system or a rule set. For Quill that argues for a token-plan step and a post-draw check in addition to more skills.
 - Short, on-demand skills selected by task type are the pattern the evidence supports; one large always-loaded guide is not.
 
 ### Gaps

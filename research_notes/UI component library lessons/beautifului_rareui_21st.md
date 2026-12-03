@@ -1,11 +1,11 @@
-# Beautiful UI, RareUI and 21st.dev: component libraries as input for Pencraft's AI design assistant (checked 2026-11-14)
+# Beautiful UI, RareUI and 21st.dev: component libraries as input for Quill's AI design assistant (checked 2026-11-14)
 
 Method note: all three sites were opened on 2026-11-14. Raw HTML, CSS, registry JSON, `llms.txt`, `.md` twins and GitHub sources were downloaded and parsed directly, so the exact values below are copied from source, not paraphrased by a summariser. Where a value comes from a GitHub file rather than the live site, the link says so.
 
 ## 1. Beautiful UI (beautifului.dev): what it is, author, components, tokens, AI surface
 
 ### Takeaway
-Beautiful UI is a small (21 items), MIT-licensed showcase of "primitives for AI-native interfaces" (agent chat, thinking, approvals, tool chips, diff tables) by Shane Levine / Turbo design studio. It has no registry, CLI, npm package, llms.txt or MCP; its value for Pencraft is its very disciplined token system (9 neutral surface/ink/line steps in OKLCH, 4 named radii, 6 named elevation shadows built as "1px ring + multi-layer soft shadow") and its dense 11-14px type scale.
+Beautiful UI is a small (21 items), MIT-licensed showcase of "primitives for AI-native interfaces" (agent chat, thinking, approvals, tool chips, diff tables) by Shane Levine / Turbo design studio. It has no registry, CLI, npm package, llms.txt or MCP; its value for Quill is its very disciplined token system (9 neutral surface/ink/line steps in OKLCH, 4 named radii, 6 named elevation shadows built as "1px ring + multi-layer soft shadow") and its dense 11-14px type scale.
 
 ### Cited Findings
 
@@ -82,7 +82,7 @@ Beautiful UI is a small (21 items), MIT-licensed showcase of "primitives for AI-
 - `https://beautifului.dev/llms.txt` returns HTTP 404; the page contains no install command, registry URL, MCP, skill or prompt text. — [beautifului.dev/llms.txt](https://beautifului.dev/llms.txt), [beautifului.dev](https://beautifului.dev)
 
 ### Inferences
-- The library is a design-studio lead magnet: its subject is "UI for agents", but it does nothing to be consumed by agents. Its lesson for Pencraft is the token discipline, not the distribution.
+- The library is a design-studio lead magnet: its subject is "UI for agents", but it does nothing to be consumed by agents. Its lesson for Quill is the token discipline, not the distribution.
 - The elevation system is the most copyable recipe found in this research: every surface gets a 1px ring (line colour in light, white 10-15% in dark) plus a 5-6 layer shadow whose individual alphas never exceed 5%. In dark mode the drop shadow is cut to 1-2 layers and the ring carries the edge; ring alpha rises with elevation (.10 btn, .11 card, .13 raised, .15 overlay).
 - The inner top highlight on coloured buttons is 14% white, 1px, inset (`inset 0 1px 0 rgba(255,255,255,.14)`), slightly stronger than the commonly quoted 10%.
 - Near-neutral greys carry a very small blue chroma (0.001-0.01 at hue 247-286), so "grey" is never pure grey.
@@ -249,7 +249,7 @@ The repeatable "premium" look reduces to a handful of static recipes: a 1px ring
 - Optical padding examples: pill button 27px high with 12px side padding at 13px text; chip `py-[5px]` / `px-[7px]`; non-integer sizes (12.5px, 11.5px, 10.5px text; 26px and 23px heights) used to tune density. — [beautifului.dev](https://beautifului.dev)
 
 ### Inferences
-- Rule of thumb derivable from Beautiful UI's stacks: each layer roughly halves offset and blur of the previous one (25/50, 12/24, 6/12, 3/6, 1.5/3) while alpha steps down 5% -> 4% -> 3% -> 2% -> 2%. Pencraft can generate such stacks from two inputs (largest offset, layer count) instead of storing literals.
+- Rule of thumb derivable from Beautiful UI's stacks: each layer roughly halves offset and blur of the previous one (25/50, 12/24, 6/12, 3/6, 1.5/3) while alpha steps down 5% -> 4% -> 3% -> 2% -> 2%. Quill can generate such stacks from two inputs (largest offset, layer count) instead of storing literals.
 - "Border" should be modelled as a ring (outside stroke at alpha) that composes with the shadow, since that is how the best-finished library here draws every edge; a design tool whose strokes are opaque greys will look heavier in dark mode than these references.
 - Inner highlight inside radius = outer radius minus padding holds across both libraries (8/7 with 2px... approximately; 27/26/24), so a nesting helper (inner = outer - gap, floor at 2-4px) reproduces the look.
 - 21st contributed no verifiable numeric recipes because its code is gated; any values attributed to its popular components would be guesses and are therefore omitted.
@@ -278,7 +278,7 @@ Only 21st has a real answer: free metadata search (name, description, up to 5 ta
 - Beautiful UI: selection information is only the numbered name plus a one-line functional description per component. RareUI: one-line description, Features list and Props table per component; AI prompt is `Create this component for ${platform}:` + code. — [beautifului.dev](https://beautifului.dev), [glass-shimmer-button docs](https://rareui.in/docs/components/glass-shimmer-button), [preview.tsx](https://github.com/Codewithswappy/RareUI/blob/main/components/mdx/preview.tsx)
 
 ### Inferences
-- Lessons that transfer to Pencraft skills and its component library:
+- Lessons that transfer to Quill skills and its component library:
   - Give every reusable component a one-sentence description that names anatomy, supported states and variants, plus at most 5 tags and a type (primitive / block / icon / background). That is the whole metadata 21st relies on for selection.
   - Model variants and states as named demos of one component (default, error, empty, disabled, secondary, glow), each with light and dark previews, so the assistant picks a state by name instead of inventing it.
   - Keep a per-document design-context record (tokens, density, radii, type, prior decisions) and make "use the document's variables and existing components before any new value" a hard rule; record each accepted direction as a decision. This is 21st's main defence against off-brief output.
@@ -287,7 +287,7 @@ Only 21st has a real answer: free metadata search (name, description, up to 5 ta
   - Make showy effects opt-in: glass, gradients, glow and oversized headlines only when requested or already present in the file.
   - Add a review pass with deterministic checks (off-token values, duplicated lookalike components, inconsistent radius/spacing/shadow/icon size, placeholder copy, missing empty/error states) and report subjective points separately.
   - A prompt that hands over a recipe should carry: the spec itself, a usage example, its dependencies (other components/tokens it needs), the theme additions it requires, questions to resolve before placing it, and a closing guard against abbreviating or silently altering it.
-- Free search metadata with gated code is a workable split for an AI: selection needs descriptions and tags, not source. Pencraft's assistant could select from a compact index and load a full recipe only for the chosen item.
+- Free search metadata with gated code is a workable split for an AI: selection needs descriptions and tags, not source. Quill's assistant could select from a compact index and load a full recipe only for the chosen item.
 
 ### Gaps
 - The schema of `.21st/design.json` and how `get_inspiration` reranks against it are not documented in the pages read.

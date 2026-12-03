@@ -1,6 +1,6 @@
-# Pencraft today: everything that shapes the quality of AI-made designs
+# Quill today: everything that shapes the quality of AI-made designs
 
-Scope: read-only study of the source at `C:\Users\asp3x\Documents\development\Pencraft` (master, commit f9e8ad1), 14 Nov 2026. Paths are relative to the repo root; "file:line" are line numbers in the working tree. No `.pen` file was read. Not read in full: `docs/liquid-glass/TASK.md` (349 lines, one heading), `app/src/conversation.rs` (694 lines; a search found no prompt text in it), `app/src/material.rs`, `app/src/theme.rs` beyond its constants, `references/design-language.md` (headings only), the tests at the bottom of `review.rs` (from line 1177).
+Scope: read-only study of the source at `C:\Users\asp3x\Documents\development\Quill` (master, commit f9e8ad1), 14 Nov 2026. Paths are relative to the repo root; "file:line" are line numbers in the working tree. No `.pen` file was read. Not read in full: `docs/liquid-glass/TASK.md` (349 lines, one heading), `app/src/conversation.rs` (694 lines; a search found no prompt text in it), `app/src/material.rs`, `app/src/theme.rs` beyond its constants, `references/design-language.md` (headings only), the tests at the bottom of `review.rs` (from line 1177).
 
 Map of the pieces (who is told what, and when):
 
@@ -29,10 +29,10 @@ Map of the pieces (who is told what, and when):
 Assembly and delivery
 - `guide()` is `format!("{}\n{}\n{CRAFT}\n{}", agent::GUIDE, skills::index(), fonts())` — `app/src/craft.rs:256-258`.
 - The MCP server's `initialize` instructions tell clients: "Call get_state first, read get_guide before writing layers ... act on the review that comes with the picture." — `app/src/link.rs:266`.
-- The `get_guide` tool description: "How a Pencraft document is built ... how to design well in it, and which fonts are installed. Read it once before writing layers." — `app/src/agent.rs:129-131`.
+- The `get_guide` tool description: "How a Quill document is built ... how to design well in it, and which fonts are installed. Read it once before writing layers." — `app/src/agent.rs:129-131`.
 - `craft.rs` header names its sources: Anthropic's "Improving frontend design through skills", the frontend-design skill, "Harness design for long-running application development", the Impeccable catalogue of anti-patterns (skill v4.6) and the Vercel web interface guidelines — `app/src/craft.rs:13-19`. No component library is cited anywhere in the source.
 
-Part A, `GUIDE` "Working on a Pencraft document" (`app/src/agent.rs:21-114`), section by section
+Part A, `GUIDE` "Working on a Quill document" (`app/src/agent.rs:21-114`), section by section
 - Intro (23-24): read with `read_layers`, change with `edit_layers`, look with `screenshot`; "Call `get_state` first."
 - Layers (26-46): common properties `name, x, y, width, height, rotation, opacity, enabled, fill, stroke, strokeWidth, effect`; types frame, group, rectangle, ellipse, polygon, line, path, text, icon, note, ref. Frame layout is "none" | "horizontal" | "vertical" (default horizontal), with `gap`, `padding` (1, 2 or 4 values), `justifyContent` (start, center, end, space_between, space_around), `alignItems` (start, center, end), `cornerRadius` "(number or four numbers)", `clip`. Text: `content, fontFamily, fontSize, fontWeight ("100" to "900"), fontStyle ("italic"), lineHeight (multiple of size), letterSpacing, textAlign, textGrowth (auto | fixed-width | fixed-width-height)`; "The text colour is its `fill`." Icon: `library` ("lucide"), `icon` name, sized by width/height, coloured by `fill`.
 - Size and position (48-52): numbers, "fill_container" or "fit_content"; "Prefer layouts over hand-placed positions; they keep spacing even."
@@ -72,12 +72,12 @@ The chat's system prompt is `BRIEF` + `CRAFT` + fonts (+ `GUIDE` on the API rout
 
 ### Cited Findings
 - `brief(guide)` is `format!("{BRIEF}\n\n{}\n{}\n{guide}\n{PLAIN}", CRAFT, fonts())` — `app/src/chat.rs:59-63`. The API route calls `brief(true)` as the `system` field (`app/src/chat/api.rs:104`); the Claude Code route calls `brief(false)` through `--append-system-prompt` (`app/src/chat/code.rs:48`). The skills index is not part of the brief; skills are named only inside `GUIDE` (Materials, agent.rs:77-78) and `CRAFT` (craft.rs:122).
-- `BRIEF` (`app/src/chat.rs:42-50`): tool order (get_state, read, edit with description, screenshot before saying done); "When edit_layers answers with advice, or a screenshot comes with a review, act on it."; follow "Designing well"; "Never fall back on your defaults (Inter or Arial, a violet gradient, three equal cards, everything centred)."; reuse variables and components; "Make what was asked for and nothing around it"; pasted layer chips mean "work on exactly those layers"; `<pencraft_context>` gives the document and selection, and "this" means the selection; replies short and plain, no Markdown.
+- `BRIEF` (`app/src/chat.rs:42-50`): tool order (get_state, read, edit with description, screenshot before saying done); "When edit_layers answers with advice, or a screenshot comes with a review, act on it."; follow "Designing well"; "Never fall back on your defaults (Inter or Arial, a violet gradient, three equal cards, everything centred)."; reuse variables and components; "Make what was asked for and nothing around it"; pasted layer chips mean "work on exactly those layers"; `<quill_context>` gives the document and selection, and "this" means the selection; replies short and plain, no Markdown.
 - Clarifying: "If a request is unclear in a way that changes the design, ask one short question instead of guessing." — `app/src/chat.rs:50`. Also in `CRAFT` 6: "if the design's own system cannot do what is asked, ask before adding a colour, a face or a radius" — `app/src/craft.rs:155-156`.
 - Following the request: "What the user asks for outright always comes first" (craft.rs:25-26); "The user's own words can earn any of these" anti-patterns (craft.rs:119); "A change keeps what is there: its look, its copy, its variables, and everything the user did not name. Touch only what was named" (craft.rs:154-155); the reviewer's follow-up says "the user's own words come first where the two differ" (`app/src/chat/critic.rs:107`).
 - Vocabulary (`app/src/craft.rs:157-168`): "Bolder" = bring the part up to the design's own strongest moves, "make one decisive move completely and quiet what is around it ... Not more effects."; "Quieter"/"calmer" = fewer colours, less saturation, lighter weights, more room, "quiet is not grey"; "Simpler"/"cleaner" = "take away"; "Polish"/"tidy up" = "no new ideas. Shared edges, the spacing and type scales, the same thing looking the same everywhere, contrast, real copy"; "What do you think?"/"review this" = "change nothing", name three things that matter most. The same list is documented for users in `app/AI.md:24-27`.
-- Per-message context: `<pencraft_context>` with the document in front and the selection — `app/src/app/talk.rs:62-68`.
-- First message of a conversation also carries `<pencraft_directions>`: three of 24 "worlds" (craft.rs:173-198), one of 5 grounds (202-208) and one of 6 lead-face kinds (210-217), picked from the clock (`chat.rs:377-379`). The ground and lead face are "not yours to choose this time"; "Only the user's own words or the document's existing variables overrule them." — `app/src/craft.rs:230`.
+- Per-message context: `<quill_context>` with the document in front and the selection — `app/src/app/talk.rs:62-68`.
+- First message of a conversation also carries `<quill_directions>`: three of 24 "worlds" (craft.rs:173-198), one of 5 grounds (202-208) and one of 6 lead-face kinds (210-217), picked from the clock (`chat.rs:377-379`). The ground and lead face are "not yours to choose this time"; "Only the user's own words or the document's existing variables overrule them." — `app/src/craft.rs:230`.
 - The API route offers every tool from `agent::tools()` (`app/src/chat/api.rs:80-81`), which lists twelve (`app/src/agent.rs:676-688`); `app/MECHANICS.md:236` still says "the nine tools".
 
 ### Inferences
@@ -191,7 +191,7 @@ Effects
 
 Corner radius
 - One number or `[top-left, top-right, bottom-right, bottom-left]` — `model.rs:178-186`; polygons take one radius for all corners — `MECHANICS.md:96`.
-- "Pencraft has no corner smoothing; plain rounded corners are what you get." — `app/skills/liquid-glass/SKILL.md:109-110`; `NOTES.md:34`.
+- "Quill has no corner smoothing; plain rounded corners are what you get." — `app/skills/liquid-glass/SKILL.md:109-110`; `NOTES.md:34`.
 
 Text
 - Fields: `content`, `textGrowth`, `fontFamily`, `fontSize`, `fontWeight`, `letterSpacing` (canvas units), `fontStyle`, `underline`, `strikethrough`, `lineHeight` (multiple of size), `textAlign` (left, center, right, justify), `textAlignVertical` (top, middle, bottom) — `model.rs:309-344`.
@@ -227,7 +227,7 @@ Export
 - PNG, JPEG, WebP, PDF (as a picture), SVG (subset); no code export — `MECHANICS.md:158-164`; `NOTES.md:80-81`.
 
 ### Inferences
-- A component library's variant matrix (size x intent x state) has to be laid out in Pencraft as separate components or as instances with overrides on a board; a theme axis can stand in for an axis such as density or state because variables switch per subtree (the glass skill already uses a `Glass` axis this way for accessibility looks).
+- A component library's variant matrix (size x intent x state) has to be laid out in Quill as separate components or as instances with overrides on a board; a theme axis can stand in for an axis such as density or state because variables switch per subtree (the glass skill already uses a `Glass` axis this way for accessibility looks).
 - Focus rings are expressible (outer-aligned stroke, or a stacked shadow with zero blur), but spread-based rings (the common `box-shadow: 0 0 0 3px`) are not, and a zero-blur offset shadow is flagged as a block shadow from two layers on (`review.rs:1066`), while a coloured zero-offset blurred ring is flagged as a glow (`review.rs:263`).
 - Hairline dark-mode borders built from translucent white are expressible (`#ffffff1a` strokes), and inner 1 px highlights via inner shadow are expressible.
 - Tabular alignment of changing numbers (NumberFlow-style) can only be approximated by choosing a face with lining tabular figures or a fixed-width right-aligned text box.
@@ -245,15 +245,15 @@ A skill is an Agent Skills folder (`SKILL.md` with front matter, plus reference 
 ### Cited Findings
 - Registration: `pub const ALL: &[Skill]` with one `Skill { name, files: &[(path, include_str!(...))] }`; the first file must be `SKILL.md` — `app/src/skills.rs:23-39`.
 - Front matter read by the app: `name`, `description` (`skills.rs:43-53`). The liquid-glass front matter also has `license` and `metadata` (`app/skills/liquid-glass/SKILL.md:1-8`).
-- Three delivery routes with the same text: the guide's index (`skills.rs:76-88`), the tools `list_skills` (92-94) and `read_skill` with optional `file` (100-109), and `pencraft skills install` which writes to `~/.agents/skills` (Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot) and `~/.claude/skills` (Claude Code), or `--project DIR` / `--dir DIR` (`skills.rs:19-20, 116-130, 169-195`; `app/AI.md:99-116`).
+- Three delivery routes with the same text: the guide's index (`skills.rs:76-88`), the tools `list_skills` (92-94) and `read_skill` with optional `file` (100-109), and `quill skills install` which writes to `~/.agents/skills` (Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot) and `~/.claude/skills` (Claude Code), or `--project DIR` / `--dir DIR` (`skills.rs:19-20, 116-130, 169-195`; `app/AI.md:99-116`).
 - Format rules enforced by a unit test: file starts with `---`; name equals folder, lowercase letters, digits and single hyphens, at most 64 characters; description 40-1024 characters without `<` or `>`; main file under 500 lines; every `references/*.md` named in any file exists, and every file is named in `SKILL.md` — `skills.rs:232-257`.
-- A second test parses every fenced `json` block in every skill file as a Pencraft layer and validates its material and glass group; it requires more than 50 layers in total across skills — `skills.rs:260-293`.
+- A second test parses every fenced `json` block in every skill file as a Quill layer and validates its material and glass group; it requires more than 50 layers in total across skills — `skills.rs:260-293`.
 - Sizes of the existing skill: `SKILL.md` 15,449 bytes (213 lines); `references/components.md` 20,121 (247 lines); `references/tokens.md` 7,270 (116 lines); `references/design-language.md` 5,065 (80 lines) — measured with `wc` for this note.
 - Structure of `SKILL.md` (`app/skills/liquid-glass/SKILL.md`): 1 decide what each surface is made of (table) (23-44); 2 something to bend (46-55); 3 apply the material (key table) (57-79); 4 what a live system would adapt (81-96); 5 shape: capsule, concentric (inner radius = outer - gap), fixed (98-110); 6 bars (112-133); 7 glass groups (135-148); 8 scroll edge (150-168); 9 colour and legibility (170-181); 10 workflow with a final checklist (183-199); 11 "When it looks wrong" symptom/cause/fix table (201-211).
 - `references/components.md` holds ready-to-insert reusable layers with stable `glass-` ids: tab bar with search, toolbar, round and prominent button, segmented control, search field, slider and toggle (rest and pressed as separate frames), half-height sheet, alert, menu/popover/action sheet, sidebar, media transport, toast, frosted panel — headings at lines 28, 54, 73, 87, 101, 112, 134, 149, 166, 187, 209, 227, 235. Rules: components use the token variables; texts carry no `fontFamily`; "Spacing follows steps of 4"; insert once on a board and instance (lines 3-26).
 - `references/tokens.md` gives one `set_variables` call with `Mode` and `Glass` axes (8-28), the four accessibility looks (45-56), preset retuning by variable name (71-82), the `advanced` number table (84-100), and concrete sizes: desktop toolbar controls 32-36 high, sidebar rows 32 with 13 px labels and 16 px icons, menus 220-260 wide with 32-high rows; phone 393 x 852, margins 16, bar buttons 44, tab bar 62, tab label 11, titles 34/17, body 17, secondary 15, captions 13, sheet radius 34-40, alert 30, menu 22, cards 20-28, icons 22-24 (106-116).
-- The skill explicitly overrides two general rules: lists ending above a bar ("under glass bars that rule is reversed on purpose, and the review's remark about it can stand", `SKILL.md:52-53`) and the gradient count ("Pencraft's review counts these gradients; that remark can stand", `SKILL.md:166`). `CRAFT` carves glass out of its anti-pattern list (`craft.rs:121-122`).
-- Testing approach (`docs/liquid-glass/tests/README.md`): each test gives a fresh agent only a user request, the public tools and what they return; the agent must not read the repo (`tests/prompts/1.md:15-22`); it reports "every place where you had to guess, got an error ... needed more than one attempt, found the guide, the skill or a tool unclear" (`prompts/1.md:31-35`). Harness: `pc.py` calls a tool from a shell, `start.sh N`/`stop.sh N` run a private Pencraft per test with its own `PENCRAFT_HOME` (README 13-18). Five scenarios (README 41-46), two rounds; round 1 friction and the fixes it caused are listed (README 50-59). Pass criteria: `check_glass` ok, a unit test on rim bending, and a by-eye check (README 63-68). Outputs kept under `tests/out/N` and `tests/renders/`.
+- The skill explicitly overrides two general rules: lists ending above a bar ("under glass bars that rule is reversed on purpose, and the review's remark about it can stand", `SKILL.md:52-53`) and the gradient count ("Quill's review counts these gradients; that remark can stand", `SKILL.md:166`). `CRAFT` carves glass out of its anti-pattern list (`craft.rs:121-122`).
+- Testing approach (`docs/liquid-glass/tests/README.md`): each test gives a fresh agent only a user request, the public tools and what they return; the agent must not read the repo (`tests/prompts/1.md:15-22`); it reports "every place where you had to guess, got an error ... needed more than one attempt, found the guide, the skill or a tool unclear" (`prompts/1.md:31-35`). Harness: `pc.py` calls a tool from a shell, `start.sh N`/`stop.sh N` run a private Quill per test with its own `QUILL_HOME` (README 13-18). Five scenarios (README 41-46), two rounds; round 1 friction and the fixes it caused are listed (README 50-59). Pass criteria: `check_glass` ok, a unit test on rim bending, and a by-eye check (README 63-68). Outputs kept under `tests/out/N` and `tests/renders/`.
 - Process record: `docs/liquid-glass/NOTES.md` has status, open follow-ups (29-39), Phase 1 findings about the codebase (41-89) and decisions (91-116); before this work "Skill system: none" (`NOTES.md:43-45`).
 - In the app's own chat composer the hint text reads "/ for skills" (`app/src/sidebar.rs:30`), but "chips for skills" are listed as not in this version (`app/MECHANICS.md:252`).
 
@@ -261,16 +261,16 @@ A skill is an Agent Skills folder (`SKILL.md` with front matter, plus reference 
 - A new skill (for example a component-anatomy or app-UI skill) would need: a folder under `app/skills/<name>/`, a `Skill` entry in `ALL`, a row in `app/AI.md` and `MECHANICS.md`, and its JSON examples must parse as real layers. The existing tests would then cover it automatically, but the material-specific assertions add nothing for a non-glass skill; there is no generic check that example layers pass the counted review.
 - The 500-line and 1024-character limits, plus the pattern of a short decision-oriented main file with `references/` for components and tokens, define the shape external lessons would have to take. Reference files are read on demand, so a large component catalogue costs tokens only when asked for.
 - The skill index line is the only trigger: a skill is read only if its `description` matches the request in the model's judgement. A general "UI components" skill would compete with `CRAFT`, which is always loaded.
-- The liquid-glass component file is the only place in Pencraft where concrete control anatomy exists (heights 36/44/50/62, paddings, radii, label sizes), and it is specific to iOS-26-style glass.
+- The liquid-glass component file is the only place in Quill where concrete control anatomy exists (heights 36/44/50/62, paddings, radii, label sizes), and it is specific to iOS-26-style glass.
 
 ### Gaps
 - `docs/liquid-glass/TASK.md` (the original task text) was not read.
-- Whether `pencraft skills install` has been run on this machine was not checked (NOTES says it was not installed into the real home folder).
+- Whether `quill skills install` has been run on this machine was not checked (NOTES says it was not installed into the real home folder).
 
 ## 6. Samples, built-in components, palette.rs, theme.rs
 
 ### Takeaway
-Pencraft ships no design-system or component kit for documents: the only built-in document content is one starter landing page with a single reusable button, and that starter itself shows several of the marks the guide and review tell models to avoid. `palette.rs` is the app's command palette, not colours; `theme.rs` holds the editor's own UI tokens and is not exposed to models.
+Quill ships no design-system or component kit for documents: the only built-in document content is one starter landing page with a single reusable button, and that starter itself shows several of the marks the guide and review tell models to avoid. `palette.rs` is the app's command palette, not colours; `theme.rs` holds the editor's own UI tokens and is not exposed to models.
 
 ### Cited Findings
 - `STARTER` (`app/src/samples.rs:4-153`): a 1200-wide landing page with a nav row, hero (64 px headline, letter spacing -1.5, line height 1.1), two button instances, three equal feature cards, a note and an arrow path. One component: "Button" (`reusable`, padding [12, 22], radius 10, fill `$--accent`, 15 px/600 label) at lines 8-22; the second instance overrides fill, stroke and label to make a secondary button (line 75).
@@ -278,7 +278,7 @@ Pencraft ships no design-system or component kit for documents: the only built-i
 - The starter uses Inter for every text (lines 20-111), three equal cards each with outline plus shadow (88-113), gradient-filled icon shapes including `#6366f1 -> #22d3ee` (91), and an indigo accent.
 - `app/src/palette.rs` is "The action search: every command of the app in one list" with 74 actions — `palette.rs:1-2, 149`.
 - `app/src/theme.rs`: "The editor's colours and sizes, in one place" (line 1). Sizes include `CONTROL_RADIUS` 6 (65), `ISLAND_RADIUS` 14 (29), `CHIP_RADIUS` 8 (39), `CHIP_HEIGHT` 29 (41), `SIDEBAR_ROW` 28 (37), `ICON_SIZE` 16 (43), `ICON_LINE` 1.3 (45), text 13/13.5 (47-51). Palettes mirror shadcn-style token names in their comments (`--island-bg`, `--accent`, `--input`, `--primary`, `--primary-foreground`; lines 225-236): light background `#fafafa`, muted `#71717a`, border `#e4e4e7`, primary `#18181b`; dark background `#18181b`, island `#27272a`, hover/input `#3f3f46`, outline `#3a3a3e`, primary `#fafafa` (239-266). Accent `#3b82f6` (67); status green `#22c55e` and amber `#f59e0b` (343-345); problem red `#dc2626` (101).
-- `design/build_design.py` builds Pencraft's own design file by driving `pencraft mcp` with builder helpers (lines 1-40 read); `design/pencraft.pen` was not opened, as instructed.
+- `design/build_design.py` builds Quill's own design file by driving `quill mcp` with builder helpers (lines 1-40 read); `design/quill.pen` was not opened, as instructed.
 - New-layer defaults in the editor: shapes fill `#CCCCCC`, new frame `#FFFFFF` with clip on, pasted plain text 12 px Inter black, text tool 16 px — `app/MECHANICS.md:77-89, 112`.
 
 ### Inferences
@@ -287,12 +287,12 @@ Pencraft ships no design-system or component kit for documents: the only built-i
 
 ### Gaps
 - Whether the home screen offers more starters than `STARTER` was not traced beyond `samples.rs` (the file defines only this one constant).
-- The contents of `design/pencraft.pen` and the rest of `build_design.py` are unread.
+- The contents of `design/quill.pen` and the rest of `build_design.py` are unread.
 
-## 7. Gaps: what a model working in Pencraft is not told today
+## 7. Gaps: what a model working in Quill is not told today
 
 ### Takeaway
-Pencraft teaches direction, hierarchy, anti-slop and proof-level tidiness, and measures contrast, fit, alignment and scale counts. It does not teach or check the things component libraries encode: anatomy and dimensions of standard controls, state sets, stepped token scales, focus and dark-mode conventions, number formatting, and empty/loading/error states. The only component anatomy in the product is inside the glass skill.
+Quill teaches direction, hierarchy, anti-slop and proof-level tidiness, and measures contrast, fit, alignment and scale counts. It does not teach or check the things component libraries encode: anatomy and dimensions of standard controls, state sets, stepped token scales, focus and dark-mode conventions, number formatting, and empty/loading/error states. The only component anatomy in the product is inside the glass skill.
 
 ### Cited Findings (what exists, to bound each gap)
 - Control sizing in the general guide is limited to: button label room 8-12, chip 4, clearance 8, phone tap height about 44 — `app/src/craft.rs:89-91`; repeated in the review note — `app/src/review.rs:836-838`.
@@ -356,6 +356,6 @@ Process and checking
 
 ### Gaps
 - These gaps are derived from reading the texts listed above; I did not run the app or observe a model's behaviour, so which of them actually hurt output quality most is not established here.
-- Whether any of this knowledge is present in `design/pencraft.pen` as reusable components is unknown (file not opened by instruction).
+- Whether any of this knowledge is present in `design/quill.pen` as reusable components is unknown (file not opened by instruction).
 - A set of nine general design-review cases exists at `checks/design-review/` (PNG renders plus `pens/`: 1-coffee-landing, 2-habit-tracker, 3-repair-cafe-poster, 4-product-page, 5-banking-home, 6-bakery-dashboard, 7-settings-screen, 8-pricing-page, 9-weather-screen; also `banking-runs/run-a..c.png`), used as a pixel baseline in `docs/liquid-glass/NOTES.md:23-24`. I listed the folder but did not open the pictures or the `.pen` files, and found no prompts or scoring notes beside them, so how they were produced and judged is unknown. Three of the nine are working screens (banking home, bakery dashboard, settings); none is a component sheet.
 - No automated eval or scoring harness for general (non-glass) design quality was found in the source.

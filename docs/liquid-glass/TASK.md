@@ -1,15 +1,15 @@
 # Liquid Glass: the task as the user wrote it
 
-Task: add a Liquid Glass design skill to Pencraft
+Task: add a Liquid Glass design skill to Quill
 Context
-Pencraft is my Rust design tool: AI agents create and edit designs on a canvas through tools, guided by skills that Pencraft ships. It is meant to work with every major agent harness (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot, and any MCP client), not just one.
-I want a new skill, `liquid-glass`, that lets any connected agent produce convincing Liquid Glass style interfaces in Pencraft: the translucent, refractive, light-reactive material Apple introduced in 2025 for the control and navigation layer of its platforms.
-"Done" means: an agent on any supported harness, asked for "a liquid glass tab bar over this photo", loads the skill and produces a result in Pencraft that reads as real glass, stays legible, and uses reusable components and tokens instead of one-off values.
+Quill is my Rust design tool: AI agents create and edit designs on a canvas through tools, guided by skills that Quill ships. It is meant to work with every major agent harness (Claude Code, Codex, Cursor, Gemini CLI, OpenCode, Copilot, and any MCP client), not just one.
+I want a new skill, `liquid-glass`, that lets any connected agent produce convincing Liquid Glass style interfaces in Quill: the translucent, refractive, light-reactive material Apple introduced in 2025 for the control and navigation layer of its platforms.
+"Done" means: an agent on any supported harness, asked for "a liquid glass tab bar over this photo", loads the skill and produces a result in Quill that reads as real glass, stays legible, and uses reusable components and tokens instead of one-off values.
 You have not seen this codebase before in this session. Do not assume how skills, the document format, or the renderer work. Find out first.
 The Reference section at the end of this prompt is the research this task is built on: Apple's iOS 26 design rules, how Apple builds both of its glass materials, and the optics for the shader. Read it before planning.
 Scope
-In scope: a static, correct rendering of the material in every place Pencraft draws a design (canvas, thumbnails, image export), the document properties and agent tools to control it, the skill, and delivery to every harness.
-Out of scope unless Pencraft already has prototyping or animation: gel-like flexing, touch glow, device-motion highlights, and animated morphing. The skill shows those states as separate static frames instead (Reference F).
+In scope: a static, correct rendering of the material in every place Quill draws a design (canvas, thumbnails, image export), the document properties and agent tools to control it, the skill, and delivery to every harness.
+Out of scope unless Quill already has prototyping or animation: gel-like flexing, touch glow, device-motion highlights, and animated morphing. The skill shows those states as separate static frames instead (Reference F).
 Platforms: I work on Windows and also use a Mac, so the renderer changes must work on both. Do not rely on a feature of one GPU backend. In the final report, say which platforms and backends you actually ran and which are untested.
 Working method
 
@@ -88,34 +88,34 @@ Judge the shader by looking at renders, not by the code compiling. Compare again
 Phase 3: Write the skill
 Match the format, frontmatter, and conventions of the existing skills exactly. Write it for an agent that is capable but has never thought about glass materials; explain why each rule exists so it can handle cases the skill does not list. Keep the main file focused and move long reference material (token tables, full component recipes) into linked reference files if the skill system supports that.
 The trigger description should fire on: liquid glass, glass UI, glassmorphism, frosted or translucent panels, iOS 26 / macOS 26 style, visionOS style, and "make this look like glass".
-Content the skill needs to cover, expressed in Pencraft's actual node properties and tool calls:
+Content the skill needs to cover, expressed in Quill's actual node properties and tool calls:
 What the material is. Glass is a functional layer that floats above content: tab bars, toolbars, sidebars, sheets, popovers, floating controls. Content itself (lists, text, media, cards in a feed) is not glass. The effect only exists when there is something rich behind it, so the skill must tell the agent to make sure there is a backdrop worth refracting (imagery, color, scrolling content) before placing glass.
 Choosing the material. One decision the agent makes for every surface: functional layer gets liquid glass, structure inside the content layer gets frosted, content itself gets neither. Then the variant: regular by default, clear only when all three conditions in Reference B3 hold, never both in one context.
 How to apply it. Set the material property and its few knobs. The skill teaches the preset-level API first and mentions the advanced parameters only as an escape hatch. If the engine ended up without the shader, the skill instead gives the ordered layer recipe (backdrop blur with saturation lift, tint fill, gradient rim stroke, inner shadow, ambient drop shadow) with starting values and tuning ranges.
-Deciding what a live system would adapt. Pencraft designs are static, so the skill tells the agent how to make the calls iOS makes at runtime (Reference B2 and F): light or dark appearance from the backdrop under small elements, with the foreground set to the opposite; large panes keep the theme's appearance and are more opaque; thickness, lensing, and shadow grow with element size; shadow is stronger over text and busy content.
+Deciding what a live system would adapt. Quill designs are static, so the skill tells the agent how to make the calls iOS makes at runtime (Reference B2 and F): light or dark appearance from the backdrop under small elements, with the foreground set to the opposite; large panes keep the theme's appearance and are more opaque; thickness, lensing, and shadow grow with element size; shadow is stronger over text and busy content.
 Shape and geometry. The three shape types and their radius formulas (Reference A2). Capsules for bars and buttons, concentric radii for anything nested, margins from the screen edge instead of edge-to-edge bars, corner smoothing on.
 Structure. How bars are built in this design language (Reference A4): no bar backgrounds, items grouped by function on shared glass, text buttons and symbol buttons in separate groups, the primary action separate and tinted, a floating capsule tab bar with search split off, inset half-height sheets, menus and action sheets that originate from their trigger.
 Grouping. Adjacent glass controls go in one glass group, with the spacing set to the layout gap. Never glass on glass: what sits on a glass surface is a fill, a vibrant label, or an icon.
 Scroll edge effect. Wherever glass overlaps scrollable content, add one progressive blur-and-fade band to the content at that edge: soft by default, hard for dense desktop layouts, never stacked.
 Color. Monochrome foregrounds on glass; tint only the backing of a primary action or a status; brand color lives in the content layer (Reference A3 and B3).
 Legibility and accessibility. At least 4.5:1 for text and icons, checked against the brightest and darkest regions of the backdrop under the element, not an average. Clear glass over bright media gets the 35% dimming layer. Provide these as theme or component variants: the Tinted look (more opaque, more contrast), reduced transparency (much frostier and more opaque, still a material), and increased contrast (near black or white surface with a contrasting border).
-Tokens and components. Glass and frosted values as variables with light and dark theme values. Reusable components, each with its variants: tab bar (with search tab and optional accessory), top toolbar with grouped items, floating round button, prominent tinted button, segmented control, slider and toggle (plain at rest, glass knob in the pressed variant), search field, half-height sheet, alert, menu or popover, action sheet anchored to a control, sidebar, toast. The skill tells agents to instantiate these instead of rebuilding them, and how to create them when the document has none. If Pencraft has a library or template mechanism, ship the components through it so agents do not regenerate them in every document.
+Tokens and components. Glass and frosted values as variables with light and dark theme values. Reusable components, each with its variants: tab bar (with search tab and optional accessory), top toolbar with grouped items, floating round button, prominent tinted button, segmented control, slider and toggle (plain at rest, glass knob in the pressed variant), search field, half-height sheet, alert, menu or popover, action sheet anchored to a control, sidebar, toast. The skill tells agents to instantiate these instead of rebuilding them, and how to create them when the document has none. If Quill has a library or template mechanism, ship the components through it so agents do not regenerate them in every document.
 Workflow. Check what the document already has; make sure there is a backdrop worth refracting; set up tokens and components; compose the screen; render a screenshot and inspect it against a short checklist (backdrop visibly bent at the rims, text legible over the worst region, no glass on glass, radii concentric, one light direction, one variant per context, scroll edge effect where glass meets scrolling content). Fix and re-render before reporting done.
 Common failures and their fixes. A short table: reads as a gray box (no backdrop behind it, or blur without saturation); muddy (tint too strong, or blur in the wrong color space); illegible label (clear variant over bright content without dimming); looks like plastic (highlight too strong or lit from several directions); glass everywhere (content layer turned into glass).
-Size. The main skill file stays about as long as Pencraft's existing skills; an agent reads it in full on every use. Token tables, per-component recipes, and the design-language background go into reference files it opens when needed. Do not paste this prompt's Reference section into the skill; distill it.
+Size. The main skill file stays about as long as Quill's existing skills; an agent reads it in full on every use. Token tables, per-component recipes, and the design-language background go into reference files it opens when needed. Do not paste this prompt's Reference section into the skill; distill it.
 Scope and honesty. This is an original implementation of a glass material style. Do not copy Apple's assets, icons, or wallpapers, and do not claim pixel parity with the system material.
 Frosted glass for the content layer. Apple keeps Liquid Glass out of the content layer and uses standard blur materials there instead. The skill needs a second, simpler recipe for those (four thicknesses, see Reference D) and a clear rule for which of the two an element gets.
 The Reference section is the factual basis for all of the above. Each fact there carries a confidence label. Where you can reach Apple's current documentation, re-check the items marked official and prefer what Apple says now if it differs. Target the iOS 26 look; Apple revised the material again for iOS 27, so do not mix the two.
 Phase 4: Deliver to every harness
 
-* Register the skill through whatever single source of truth Pencraft uses, so all harnesses receive the same content. Do not fork per-harness copies by hand.
-* If Pencraft exports skill files for harnesses, generate them for each supported one. Check each harness's current documentation for its skill or instruction-file location and format instead of relying on memory; these conventions change often.
+* Register the skill through whatever single source of truth Quill uses, so all harnesses receive the same content. Do not fork per-harness copies by hand.
+* If Quill exports skill files for harnesses, generate them for each supported one. Check each harness's current documentation for its skill or instruction-file location and format instead of relying on memory; these conventions change often.
 * If any tool names differ between harnesses, follow the mapping approach existing skills use.
 * Update the skill index, README, and any docs that list available skills.
 * For each harness, check the result as far as you can from here: the file is where that harness looks, the frontmatter parses, the description is within that harness's length limit. In the final report, separate the harnesses you loaded the skill in from the ones where you only generated files.
 
 Phase 5: Prove it works
-You wrote the engine and the skill, so you cannot judge whether the skill is enough on its own. Test it with fresh agents: for each design below, start a subagent that gets only the user request, the skill as an outside agent would receive it, and Pencraft's public agent tools. Give it no hints from this session. Read its transcript afterwards: every place it guessed, got a validation error, or needed several attempts is a hole in the skill or the tool surface. Fix that, then rerun with a new subagent.
+You wrote the engine and the skill, so you cannot judge whether the skill is enough on its own. Test it with fresh agents: for each design below, start a subagent that gets only the user request, the skill as an outside agent would receive it, and Quill's public agent tools. Give it no hints from this session. Read its transcript afterwards: every place it guessed, got a validation error, or needed several attempts is a hole in the skill or the tool surface. Fix that, then rerun with a new subagent.
 Test designs:
 
 1. a mobile screen with a photo-heavy feed, a floating glass tab bar with a search tab, and a top toolbar with grouped buttons and one tinted primary action
@@ -139,7 +139,7 @@ Constraints
 * Run the formatter, clippy, and the full test suite before you finish; everything passes.
 * Do not change the behavior of existing skills or existing documents.
 * The repositories listed under Sources are for understanding the technique. Do not copy code from them; their licenses vary and some rely on Apple's private APIs. Implement from the math in Reference E.
-* Nothing in Pencraft may call or depend on Apple's private APIs. The private names in Reference C only explain how Apple structures its version.
+* Nothing in Quill may call or depend on Apple's private APIs. The private names in Reference C only explain how Apple structures its version.
 * If something about the codebase contradicts an assumption in this prompt, trust the codebase and tell me.
 
 Final report
@@ -150,7 +150,7 @@ Researched 14 November 2026. Confidence labels:
 * [official] stated by Apple in the Human Interface Guidelines, developer documentation, or WWDC25 sessions
 * [reverse-engineered] found by third parties inspecting Apple's private frameworks; names and values may change between OS releases
 * [community] measured or built by third parties; a good approximation, not Apple's numbers
-* [starting value] my suggestion for Pencraft, to be tuned by eye against renders
+* [starting value] my suggestion for Quill, to be tuned by eye against renders
 
 Apple publishes behavior and rules for Liquid Glass, not a numeric recipe. Anything numeric about the glass itself is therefore reverse-engineered, community, or a starting value.
 A. The design language
@@ -175,7 +175,7 @@ A2. Shape and concentricity
 * [official] On a phone, an element near the screen edge is a capsule with extra margin. On iPad and Mac it is a concentric shape aligned to the window edge. A component that may be nested or standalone uses a concentric shape with a fallback radius for the standalone case.
 * [official] The default shape of a custom glass element is a capsule; circle, ellipse, rounded rectangle, and container-concentric rectangle are the other standard choices.
 * [official] macOS control sizes: mini, small, medium keep rounded rectangles; large uses capsules; a new extra-large size uses Liquid Glass for emphasis. Windows have rounder corners so bars and controls nest into them.
-* Well-known, verify: Apple's rounded shapes use continuous-curvature corners (a superellipse-like profile), not circular arcs. If Pencraft has a corner-smoothing property, turn it on for glass components.
+* Well-known, verify: Apple's rounded shapes use continuous-curvature corners (a superellipse-like profile), not circular arcs. If Quill has a corner-smoothing property, turn it on for glass components.
 
 A3. Color and typography
 
@@ -240,7 +240,7 @@ B4. Settings that change the material
 * [official] Reduce Motion: weaker effects, no elastic behavior.
 * [official] Since iOS 26.1 people can choose between Clear (the original look) and Tinted (more opacity, more contrast) for the whole system. Design components so both look right.
 
-B5. Grouping semantics (from Apple's API, useful as a model for Pencraft components)
+B5. Grouping semantics (from Apple's API, useful as a model for Quill components)
 
 * [official] Glass cannot sample other glass, so related glass shapes are placed in one container that renders them in a single pass.
 * [official] The container has a spacing value: shapes closer than it start to blend into each other. Set it to match the layout gap so shapes are separate at rest and merge during transitions.
@@ -268,7 +268,7 @@ host view
 * [reverse-engineered] The backdrop layer's `glassBackground` filter is pointed at sublayer "@0" for its shape and does refraction, blur, vibrancy, and tone mapping in one filter. The two highlight layers reuse the same shape through portals, apply the highlight effect from opposing directions, and are toned by a 4 × 5 color matrix (`vibrantColorMatrix`).
 * [reverse-engineered] Parameter names observed on the filter include inner and outer refraction amounts, refraction opacity, aberration amount, and a key/fill highlight amount. Values seen on system controls in one third-party inspection: inner refraction −80, outer refraction about 10, key/fill highlight 0.4. Read these as "strong inward bend at the rim, slight outward bend outside it, moderate highlight," not as numbers to copy.
 * [reverse-engineered] The backdrop only contains layers behind the glass; anything parented above it never shows up in the refraction.
-* Consequences for Pencraft: (1) render the shape to a distance field once and feed it to every pass; (2) refraction, blur, saturation, and tone mapping can be one pass over the captured backdrop; (3) highlights are separate, cheap passes over the same distance field; (4) chromatic aberration is a real parameter of the system material, kept small; (5) the backdrop is a snapshot of lower z-order content only.
+* Consequences for Quill: (1) render the shape to a distance field once and feed it to every pass; (2) refraction, blur, saturation, and tone mapping can be one pass over the captured backdrop; (3) highlights are separate, cheap passes over the same distance field; (4) chromatic aberration is a real parameter of the system material, kept small; (5) the backdrop is a snapshot of lower z-order content only.
 
 D. How frosted glass (standard materials) is implemented
 
@@ -280,7 +280,7 @@ D. How frosted glass (standard materials) is implemented
 * [reverse-engineered] The tint is a solid color layer composited with a blend mode: a light tint with a darken blend for light materials, a dark tint with a lighten blend for dark materials. That clamps the backdrop toward the tint instead of simply washing over it, which keeps contrast steady. Example: white at about 10% with 50% alpha.
 * [reverse-engineered] Each material is a stored recipe per state and appearance (active, inactive, light, dark, high contrast). Inactive usually means lower saturation. Reduce Transparency swaps blur and tint for an opaque fill. Increase Contrast makes the rim fully opaque at 1 pt.
 * [reverse-engineered] Progressive blur (the kind behind scroll edge effects) is a variable blur: one maximum radius plus a gradient mask whose alpha sets the radius per pixel, from full blur to none.
-* [starting value] Pencraft frosted tokens (blur radius / saturation / tint opacity, light theme with a white tint, dark theme with a near-black tint): ultra-thin 12 / 1.6 / 0.20; thin 20 / 1.7 / 0.35; regular 30 / 1.8 / 0.55; thick 40 / 1.8 / 0.75. Add a 1 px inner stroke of white at 10 to 20% in light and 6 to 12% in dark.
+* [starting value] Quill frosted tokens (blur radius / saturation / tint opacity, light theme with a white tint, dark theme with a near-black tint): ultra-thin 12 / 1.6 / 0.20; thin 20 / 1.7 / 0.35; regular 30 / 1.8 / 0.55; thick 40 / 1.8 / 0.75. Add a 1 px inner stroke of white at 10 to 20% in light and 6 to 12% in dark.
 * Renderer notes: do the blur on a downsampled copy (quarter resolution matches Apple) with a multi-pass kernel (dual Kawase or separable Gaussian), sample beyond the node bounds by the blur radius, apply saturation before the blur and the tint after it.
 
 E. Optics model for the Liquid Glass shader
