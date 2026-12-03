@@ -20,6 +20,8 @@ pub const NEW_FOLDER: &str = ".quill";
 
 /// The name of Quill's maker of generated drawings in the settings of older versions.
 pub const OLD_SVG_PROVIDER: &str = "Pencraft";
+/// The name the keys were filed under in the keychain in older versions.
+pub const OLD_SERVICE: &str = "Pencraft";
 /// The folder of the settings, inside the platform's config folder, in older versions.
 pub const OLD_SETTINGS_FOLDER: &str = "pencraft";
 /// The folder of the settings, inside the platform's config folder, now.
@@ -75,6 +77,38 @@ pub fn settings_location(var: &dyn Fn(&str) -> Option<OsString>) -> Option<Locat
     Some(if old.is_empty() { Location::Memory } else { Location::Dir(PathBuf::from(old)) })
 }
 
+/// Reads a key from the keychain under the new name, or else under the old one, and moves it to the new name.
+///
+/// `Ok(None)` means there is no key under either name. A key found only under the old name is copied to the
+/// new name first, and the old one is forgotten only when the copy worked; when it didn't, the key is still
+/// returned and stays where it was, so the next read tries again.
+///
+/// # Errors
+/// The keychain's sentence when either name couldn't be read.
+// Agent: the four closures are the keychain; tests give them a map, never the real keychain.
+pub fn get_moving(
+    new: &dyn Fn() -> Result<Option<String>, String>,
+    old: &dyn Fn() -> Result<Option<String>, String>,
+    put_new: &dyn Fn(&str) -> Result<(), String>,
+    forget_old: &dyn Fn() -> Result<(), String>,
+) -> Result<Option<String>, String> {
+    if let Some(key) = new()? {
+        return Ok(Some(key));
+    }
+    let Some(key) = old()? else {
+        return Ok(None);
+    };
+    match put_new(&key) {
+        Ok(()) => {
+            if let Err(error) = forget_old() {
+                log::warn!("a key of older versions stays in the keychain: {error}");
+            }
+        }
+        Err(error) => log::warn!("a key of older versions couldn't be moved yet: {error}"),
+    }
+    Ok(Some(key))
+}
+
 /// Moves the data folder in the home folder and the settings folder in the config folder to their new names,
 /// and says in the log when one stays.
 // Agent: WRITES (renames) in the real home and config folders: only the start of a window run calls it.
@@ -102,6 +136,72 @@ mod tests {
         let _ = std::fs::remove_dir_all(&folder);
         std::fs::create_dir_all(&folder).unwrap();
         folder
+    }
+
+    /// Keys by (service, name) in memory, with the four closures of `get_moving` over them.
+    struct Keys {
+        map: std::cell::RefCell<std::collections::HashMap<&'static str, String>>,
+        fail_put: bool,
+        forgot: std::cell::Cell<bool>,
+    }
+
+    impl Keys {
+        fn with(entries: &[(&'static str, &str)], fail_put: bool) -> Self {
+            let map = entries.iter().map(|(service, key)| (*service, (*key).to_owned())).collect();
+            Self { map: std::cell::RefCell::new(map), fail_put, forgot: std::cell::Cell::new(false) }
+        }
+
+        fn run(&self) -> Result<Option<String>, String> {
+            get_moving(
+                &|| Ok(self.map.borrow().get("new").cloned()),
+                &|| Ok(self.map.borrow().get("old").cloned()),
+                &|key| {
+                    if self.fail_put {
+                        return Err("denied".to_owned());
+                    }
+                    self.map.borrow_mut().insert("new", key.to_owned());
+                    Ok(())
+                },
+                &|| {
+                    self.forgot.set(true);
+                    self.map.borrow_mut().remove("old");
+                    Ok(())
+                },
+            )
+        }
+    }
+
+    #[test]
+    fn key_under_new_name_is_read_and_old_untouched() {
+        let keys = Keys::with(&[("new", "fresh"), ("old", "stale")], false);
+        assert_eq!(keys.run(), Ok(Some("fresh".to_owned())));
+        assert!(!keys.forgot.get());
+        assert_eq!(keys.map.borrow().get("old").map(String::as_str), Some("stale"));
+    }
+
+    #[test]
+    fn key_only_under_old_name_is_copied_then_old_forgotten() {
+        let keys = Keys::with(&[("old", "stale")], false);
+        assert_eq!(keys.run(), Ok(Some("stale".to_owned())));
+        assert_eq!(keys.map.borrow().get("new").map(String::as_str), Some("stale"));
+        assert!(keys.forgot.get());
+        assert!(!keys.map.borrow().contains_key("old"));
+    }
+
+    #[test]
+    fn old_key_kept_when_copy_fails() {
+        let keys = Keys::with(&[("old", "stale")], true);
+        assert_eq!(keys.run(), Ok(Some("stale".to_owned())));
+        assert!(!keys.forgot.get());
+        assert_eq!(keys.map.borrow().get("old").map(String::as_str), Some("stale"));
+        assert!(!keys.map.borrow().contains_key("new"));
+    }
+
+    #[test]
+    fn no_key_anywhere_is_none() {
+        let keys = Keys::with(&[], false);
+        assert_eq!(keys.run(), Ok(None));
+        assert!(!keys.forgot.get());
     }
 
     #[test]

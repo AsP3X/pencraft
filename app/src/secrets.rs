@@ -10,7 +10,7 @@
 use craft_ai_core::SecretString;
 
 /// The name the keys are filed under in the keychain (macOS shows it in Keychain Access).
-const SERVICE: &str = "Pencraft";
+const SERVICE: &str = "Quill";
 
 /// A place that keeps secrets by name.
 pub trait Vault {
@@ -42,15 +42,36 @@ impl Vault for Keychain {
         keyring::Entry::new(SERVICE, name).and_then(|entry| entry.set_password(key.expose())).map_err(|e| e.to_string())
     }
 
+    // Human: a key stored by an older version is found under the old service name, copied to `Quill`, and only
+    // then removed from the old name (see `legacy::get_moving`).
     fn get(&self, name: &str) -> Result<SecretString, String> {
-        keyring::Entry::new(SERVICE, name).and_then(|entry| entry.get_password()).map(SecretString::new).map_err(|e| e.to_string())
+        let read = |service: &str| match keyring::Entry::new(service, name).and_then(|entry| entry.get_password()) {
+            Ok(key) => Ok(Some(key)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(e) => Err(e.to_string()),
+        };
+        crate::legacy::get_moving(
+            &|| read(SERVICE),
+            &|| read(crate::legacy::OLD_SERVICE),
+            &|key| keyring::Entry::new(SERVICE, name).and_then(|entry| entry.set_password(key)).map_err(|e| e.to_string()),
+            &|| forget_in(crate::legacy::OLD_SERVICE, name),
+        )?
+        .map(SecretString::new)
+        .ok_or_else(|| keyring::Error::NoEntry.to_string())
     }
 
     fn forget(&self, name: &str) -> Result<(), String> {
-        match keyring::Entry::new(SERVICE, name).and_then(|entry| entry.delete_credential()) {
-            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-            Err(e) => Err(e.to_string()),
-        }
+        let new = forget_in(SERVICE, name);
+        let old = forget_in(crate::legacy::OLD_SERVICE, name);
+        new.and(old)
+    }
+}
+
+/// Removes the key under `name` in `service`; nothing there is fine.
+fn forget_in(service: &str, name: &str) -> Result<(), String> {
+    match keyring::Entry::new(service, name).and_then(|entry| entry.delete_credential()) {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(e.to_string()),
     }
 }
 
