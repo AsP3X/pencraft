@@ -306,7 +306,8 @@ mod tests {
     }
 
     fn names(found: &[Old], root: &Path) -> Vec<String> {
-        found.iter().map(|old| old.path.strip_prefix(root).unwrap().to_string_lossy().into_owned()).collect()
+        // Human: the names are compared with `/` between folders on every system.
+        found.iter().map(|old| old.path.strip_prefix(root).unwrap().to_string_lossy().replace('\\', "/")).collect()
     }
 
     #[test]

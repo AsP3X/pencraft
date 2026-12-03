@@ -423,6 +423,9 @@ mod tests {
     const EXE: &str = "/Applications/Quill.app/Contents/MacOS/quill";
     /// Where the program of an older version was.
     const OLD_EXE: &str = "/Applications/Pencraft.app/Contents/MacOS/pencraft";
+    /// A full path to the old program as this system writes one; only a path like that counts as stranded.
+    const GONE_EXE: &str =
+        if cfg!(windows) { r"C:\Program Files\Pencraft\pencraft.exe" } else { "/Applications/Pencraft.app/Contents/MacOS/pencraft" };
 
     fn home(name: &str) -> PathBuf {
         let home = std::env::temp_dir().join(format!("quill-clients-{name}-test-{}", std::process::id()));
@@ -553,8 +556,8 @@ mod tests {
     fn only_a_full_path_that_is_gone_is_stranded() {
         let old = |command: Option<&str>| Old { app: App::Cursor, at: Where::File(PathBuf::from("/x")), command: command.map(str::to_owned) };
         let gone = |_: &Path| false;
-        assert!(stranded(&old(Some(OLD_EXE)), &gone));
-        assert!(!stranded(&old(Some(OLD_EXE)), &|path| path == Path::new(OLD_EXE)));
+        assert!(stranded(&old(Some(GONE_EXE)), &gone));
+        assert!(!stranded(&old(Some(GONE_EXE)), &|path| path == Path::new(GONE_EXE)));
         // Human: by its name the old program is the alias beside Quill, which works; a command of the user's own and
         // an entry whose command couldn't be read are the user's to update.
         assert!(!stranded(&old(Some("pencraft")), &gone));
@@ -566,7 +569,8 @@ mod tests {
     fn the_start_updates_only_entries_whose_program_is_gone() {
         let home = home("settle");
         let kept_exe = home.join("tools").join("pencraft");
-        let gone = config(&home, App::Cursor, &format!(r#"{{"mcpServers":{{"pencraft":{{"command":"{OLD_EXE}","args":["mcp"]}}}}}}"#));
+        let gone_text = serde_json::json!({ "mcpServers": { "pencraft": { "command": GONE_EXE, "args": ["mcp"] } } }).to_string();
+        let gone = config(&home, App::Cursor, &gone_text);
         let by_name = config(&home, App::ClaudeDesktop, r#"{"mcpServers":{"pencraft":{"command":"pencraft","args":["mcp"]}}}"#);
         let there = format!("[mcp_servers.pencraft]\ncommand = \"{}\"\n", kept_exe.display());
         let still = config(&home, App::Codex, &there);

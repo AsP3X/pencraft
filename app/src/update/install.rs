@@ -817,7 +817,7 @@ mod tests {
     fn the_mac_swap_waits_for_the_app_and_opens_the_new_one() {
         let prepared = Prepared::Bundle {
             staged: PathBuf::from("/Applications/.Quill-update.app"),
-            bundle: Path::new("/Applications").join(crate::legacy::OLD_BUNDLE),
+            bundle: PathBuf::from(format!("/Applications/{}", crate::legacy::OLD_BUNDLE)),
             target: PathBuf::from("/Applications/Quill.app"),
         };
         let command = prepared.command(7);
