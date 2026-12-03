@@ -44,8 +44,6 @@
       <Directory Id="INSTALLFOLDER" Name="Quill">
         <Component Id="MainExecutable" Guid="*">
           <File Id="AppExe" Name="quill.exe" Source="$(var.ExePath)" KeyPath="yes" />
-          <!-- The same program under its old name, so a command line found through PATH keeps working. -->
-          <File Id="OldAppExe" Name="pencraft.exe" Source="$(var.ExePath)" /> <!-- Transition (old name): remove in the cleanup release. -->
           <!-- So `quill mcp` works for any AI client. Removed on uninstall. -->
           <Environment
               Id="PathEntry"
@@ -55,6 +53,11 @@
               Action="set"
               System="yes"
               Permanent="no" />
+        </Component>
+        <!-- The same program under its old name, so a command line found through PATH keeps working. A component of
+             its own: one with two versioned files can't have an automatic GUID. -->
+        <Component Id="OldNameExecutable" Guid="*">
+          <File Id="OldAppExe" Name="pencraft.exe" Source="$(var.ExePath)" KeyPath="yes" /> <!-- Transition (old name): remove in the cleanup release. -->
         </Component>
       </Directory>
     </StandardDirectory>
@@ -78,6 +81,7 @@
 
     <Feature Id="Main" Title="Quill" Level="1">
       <ComponentRef Id="MainExecutable" />
+      <ComponentRef Id="OldNameExecutable" />
       <ComponentRef Id="StartMenuShortcut" />
     </Feature>
   </Package>
