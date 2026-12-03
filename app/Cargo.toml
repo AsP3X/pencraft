@@ -39,6 +39,9 @@ eframe = { version = "0.37", default-features = false, features = ["default_font
 # Human: Reading and writing `.pen` JSON. `preserve_order` keeps unknown keys in the order the file had them.
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["preserve_order", "float_roundtrip"] }
+# Human: Renaming Quill's entry in Codex's `config.toml` with the rest of the file kept as the user wrote it; the
+# version craft-settings already builds with, so no crate is added to Cargo.lock.
+toml_edit = "=0.25.19"
 # Human: Filling SVG paths with holes (icons, arrows) correctly; egui only fills convex shapes.
 lyon_tessellation = "=1.0.23"
 # Human: `build_path` for the AI tools: shapes combined into one outline (union, subtract, intersect) with their
@@ -130,6 +133,7 @@ egui.workspace = true
 eframe.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+toml_edit.workspace = true
 lyon_tessellation.workspace = true
 linesweeper.workspace = true
 kurbo.workspace = true

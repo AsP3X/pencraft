@@ -18,6 +18,7 @@ use craft_settings::Location;
 
 use crate::update::install;
 
+pub mod clients;
 pub mod files;
 
 /// The ending of the bundles older versions wrote.

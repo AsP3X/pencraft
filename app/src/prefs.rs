@@ -12,6 +12,8 @@ pub const RECENT_LIMIT: usize = 12;
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Prefs {
+    /// About the app as a whole.
+    pub general: General,
     /// Look of the window.
     pub appearance: Appearance,
     /// Recent and open files.
@@ -28,6 +30,14 @@ pub struct Prefs {
     pub updates: Updates,
     /// The welcome film a new user is shown.
     pub welcome: Welcome,
+}
+
+/// About the app as a whole.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct General {
+    /// The user has been told that some AI apps still reach Quill under its old name, and isn't told again.
+    pub old_clients_told: bool,
 }
 
 /// The welcome film a new user is shown.
@@ -374,7 +384,7 @@ mod tests {
     }
 
     #[test]
-    fn version_1_svg_provider_pencraft_becomes_quill() {
+    fn version_1_svg_provider_of_the_old_name_becomes_quill() {
         let doc = migrated(&format!("[generation]\nsvg_provider = \"{}\"\n", legacy::OLD_SVG_PROVIDER));
         assert_eq!(doc["generation"]["svg_provider"].as_str(), Some("Quill"));
     }

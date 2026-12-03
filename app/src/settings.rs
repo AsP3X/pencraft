@@ -19,6 +19,7 @@ use craft_ai_core::SecretString;
 
 use crate::chat::Choice;
 use crate::chat::{KIND_CLAUDE, KIND_GROK, KIND_PLAIN, KINDS};
+use crate::legacy::clients;
 use crate::prefs::{AgentName, Agents, Appearance, CustomProvider, ImageService, Images, LocalAgent, Prefs, ProviderModel};
 use crate::secrets::{self, Keychain, Vault};
 use crate::sidebar::icon_button;
@@ -77,7 +78,7 @@ const DASHBOARD_HINT: &str = "What you send there starts a new design.";
 /// What the "Ideas under the message bar" row says under its name.
 const IDEAS_HINT: &str = "Shown in an empty document while the sidebar is folded and nothing is typed.";
 /// What the "Let AI work on my documents" row says under its name.
-const TOOLS_HINT: &str = "The chat and AI apps on this computer can read and change open documents through `pencraft mcp`, also in the background. Off: every tool call is refused.";
+const TOOLS_HINT: &str = "The chat and AI apps on this computer can read and change open documents through `quill mcp`, also in the background. Off: every tool call is refused.";
 /// What the "Look up model prices" row says under its name.
 const PRICES_HINT: &str = "To say what an answer cost, the public price list at models.dev is fetched once a day. Nothing about you or your chats is sent. Turned off, a price shows only where the provider bills each answer or you typed prices in for a model.";
 /// What the "Have finished designs reviewed" row says under its name.
@@ -674,6 +675,8 @@ pub struct Settings {
     installed: Option<Vec<(String, bool)>>,
     /// Adding Quill to an agent program's MCP servers, while that runs; it answers with what to tell the user.
     hooking: Option<mpsc::Receiver<String>>,
+    /// The MCP page's AI apps that still reach Quill under the old name.
+    older: Older,
     /// What is typed into the stock photo sites' key fields, in the order of [`crate::web::KEYED`].
     picture_drafts: [String; 2],
     /// The question to a provider which models it has, while it is out.
@@ -726,7 +729,7 @@ impl Default for Settings {
             provider_query: String::new(),
             all_providers: false,
             all_tools: false,
-            client: client_setups("pencraft")[0].0.to_owned(),
+            client: client_setups("quill")[0].0.to_owned(),
             picture_editing: None,
             form: None,
             image_form: None,
@@ -734,6 +737,7 @@ impl Default for Settings {
             search: None,
             installed: None,
             hooking: None,
+            older: Older::default(),
             picture_drafts: [String::new(), String::new()],
             loading: None,
             telling: None,
@@ -872,6 +876,9 @@ impl Settings {
     // service form left open goes, and a key typed in it with it.
     pub fn closed(&mut self) {
         self.image_form = None;
+        // Human: the AI apps are looked at afresh when the MCP page is next shown. An update under way goes on,
+        // unheard; the fresh look shows what it came to.
+        self.older = Older::default();
     }
 
     /// Draws the window when it is open and applies changes to `prefs`. Returns a sentence to tell the user, if
@@ -926,7 +933,11 @@ impl Settings {
                                 Page::Images => self.images(ui, prefs, palette, &mut notice),
                                 Page::Permissions => self.permissions(ui, prefs, palette),
                                 Page::Mcp => {
-                                    if mcp_page(ui, prefs, facts, &mut self.client, palette, &mut notice) {
+                                    // Human: a run without the server (a picture of the app) doesn't run the AI apps' programs.
+                                    if facts.port.is_some() {
+                                        self.older.poll(ctx, &prefs.agents);
+                                    }
+                                    if mcp_page(ui, prefs, facts, &mut self.client, &mut self.older, palette, &mut notice) {
                                         self.page = Page::Permissions;
                                     }
                                 }
@@ -1873,12 +1884,12 @@ fn chat_page(ui: &mut Ui, agents: &mut Agents, facts: &Facts<'_>, palette: Palet
 fn client_setups(program: &str) -> [(&'static str, &'static str, String); 3] {
     let quoted = serde_json::to_string(program).unwrap_or_else(|_| format!("\"{program}\""));
     [
-        ("Claude Code", "Run in a terminal", format!("claude mcp add pencraft -- {quoted} mcp")),
-        ("Codex", "Add to ~/.codex/config.toml", format!("[mcp_servers.pencraft]\ncommand = {quoted}\nargs = [\"mcp\"]")),
+        ("Claude Code", "Run in a terminal", format!("claude mcp add quill -- {quoted} mcp")),
+        ("Codex", "Add to ~/.codex/config.toml", format!("[mcp_servers.quill]\ncommand = {quoted}\nargs = [\"mcp\"]")),
         (
             "Cursor, Claude Desktop and others",
             "Add to the app's MCP settings file",
-            format!("{{ \"mcpServers\": {{ \"pencraft\": {{ \"command\": {quoted}, \"args\": [\"mcp\"] }} }} }}"),
+            format!("{{ \"mcpServers\": {{ \"quill\": {{ \"command\": {quoted}, \"args\": [\"mcp\"] }} }} }}"),
         ),
     ]
 }
@@ -1904,7 +1915,15 @@ fn allowed_line(prefs: &Prefs) -> String {
 
 /// The MCP page: the tool server other AI apps reach Quill through, and how to connect one. Returns whether
 /// the row that leads to the Permissions page was clicked.
-fn mcp_page(ui: &mut Ui, prefs: &Prefs, facts: &Facts<'_>, client: &mut String, palette: Palette, notice: &mut Option<String>) -> bool {
+fn mcp_page(
+    ui: &mut Ui,
+    prefs: &Prefs,
+    facts: &Facts<'_>,
+    client: &mut String,
+    older: &mut Older,
+    palette: Palette,
+    notice: &mut Option<String>,
+) -> bool {
     title(ui, "MCP", palette);
     let what = "Quill is an MCP server: other AI apps on this computer can work on your open documents with the same tools the chat uses.";
     about(ui, what, palette);
@@ -1931,7 +1950,7 @@ fn mcp_page(ui: &mut Ui, prefs: &Prefs, facts: &Facts<'_>, client: &mut String, 
     });
 
     heading(ui, "Connect an AI app", palette);
-    let program = std::env::current_exe().map_or_else(|_| "pencraft".to_owned(), |path| path.display().to_string());
+    let program = std::env::current_exe().map_or_else(|_| "quill".to_owned(), |path| path.display().to_string());
     let setups = client_setups(&program);
     card(ui, palette, |rows| {
         rows.block(|ui| {
@@ -1958,12 +1977,149 @@ fn mcp_page(ui: &mut Ui, prefs: &Prefs, facts: &Facts<'_>, client: &mut String, 
                     ui.add(egui::Label::new(RichText::new(setup).monospace().size(theme::SETTINGS_NOTE_TEXT)).wrap());
                 });
             ui.add_space(theme::SETTINGS_FIELDS_ACROSS);
-            let starts = "The app starts `pencraft mcp` and talks to it. If Quill isn't running, that starts it in the background.";
+            let starts = "The app starts `quill mcp` and talks to it. If Quill isn't running, that starts it in the background.";
             ui.add(egui::Label::new(RichText::new(starts).size(theme::SETTINGS_NOTE_TEXT).color(palette.muted)).wrap());
         });
     });
+    older_setups(ui, older, palette, notice);
     ui.add_space(theme::SETTINGS_GROUP_GAP);
     card(ui, palette, |rows| rows.link(Lead::Icon("shield-check"), "What connected apps may do", &allowed_line(prefs), None).clicked())
+}
+
+/// The MCP page's AI apps that still reach Quill under the old name, each with a way to update it; nothing
+/// when there are none.
+fn older_setups(ui: &mut Ui, older: &mut Older, palette: Palette, notice: &mut Option<String>) {
+    let Some(found) = older.found.as_ref().filter(|found| !found.is_empty()) else { return };
+    let busy = older.updating.is_some();
+    let waiting: Vec<usize> = found.iter().enumerate().filter(|(_, (_, done))| !matches!(done, Some(Ok(())))).map(|(at, _)| at).collect();
+    let mut update = None;
+    heading_with(ui, "Older setups", palette, |ui| {
+        if button(ui, "Update all", None, Kind::Outline, !busy && !waiting.is_empty(), palette).clicked() {
+            update = Some(waiting.clone());
+        }
+    });
+    hint(
+        ui,
+        "These AI apps still reach Quill under its old name. An update gives them the new one; a settings file is copied beside itself first.",
+        palette,
+    );
+    card(ui, palette, |rows| {
+        for (at, (old, done)) in found.iter().enumerate() {
+            let place = match &old.at {
+                clients::Where::File(path) | clients::Where::Program(path) => path.display().to_string(),
+            };
+            let more = match done {
+                Some(Err(why)) => why.clone(),
+                _ => place,
+            };
+            rows.row(old.app.name(), Some(&more), Lead::Letter(old.app.name()), |ui| {
+                if matches!(done, Some(Ok(()))) {
+                    pill(ui, "Updated", Tone::Good, palette);
+                } else if button(ui, "Update", None, Kind::Outline, !busy, palette).clicked() {
+                    update = Some(vec![at]);
+                }
+            });
+        }
+    });
+    if let Some(which) = update
+        && !older.update(&which, ui.ctx())
+    {
+        *notice = Some("The AI apps couldn't be updated this time.".to_owned());
+    }
+}
+
+/// What updating an AI app came to: nothing, or why it wasn't updated.
+type Updated = Result<(), String>;
+
+/// The AI apps that still reach Quill under the old name, as the MCP page shows them.
+#[derive(Default)]
+struct Older {
+    /// The search for them, while it runs.
+    looking: Option<mpsc::Receiver<Vec<clients::Old>>>,
+    /// What it found, each with what its update came to; `None` until it has finished.
+    found: Option<Vec<(clients::Old, Option<Updated>)>>,
+    /// The updates, while they run: a row's place and what came of it, one after the other.
+    updating: Option<mpsc::Receiver<(usize, Updated)>>,
+}
+
+impl Older {
+    /// Starts looking for the AI apps when nothing is known of them yet, and takes in what the search found
+    /// and what updates came to.
+    fn poll(&mut self, ctx: &egui::Context, agents: &Agents) {
+        if let Some(looking) = &self.looking {
+            match looking.try_recv() {
+                Ok(found) => self.found = Some(found.into_iter().map(|old| (old, None)).collect()),
+                Err(mpsc::TryRecvError::Empty) => return,
+                Err(mpsc::TryRecvError::Disconnected) => self.found = Some(Vec::new()),
+            }
+            self.looking = None;
+        } else if self.found.is_none() {
+            self.looking = look_for_old_clients(agents, ctx);
+            if self.looking.is_none() {
+                self.found = Some(Vec::new());
+            }
+        }
+        while let Some(updating) = &self.updating {
+            match updating.try_recv() {
+                Ok((at, came)) => {
+                    if let Some(row) = self.found.as_mut().and_then(|found| found.get_mut(at)) {
+                        row.1 = Some(came);
+                    }
+                }
+                Err(mpsc::TryRecvError::Empty) => break,
+                Err(mpsc::TryRecvError::Disconnected) => self.updating = None,
+            }
+        }
+    }
+
+    /// Updates the rows at the places `which`, one after the other on another thread. Returns `false` when
+    /// that couldn't start.
+    // Agent: SPAWNS one short-lived thread, which WRITES the AI apps' settings and RUNS their programs, and
+    // WAKES the UI after each row.
+    fn update(&mut self, which: &[usize], ctx: &egui::Context) -> bool {
+        let Some(found) = &self.found else { return false };
+        let Ok(exe) = std::env::current_exe() else { return false };
+        let rows: Vec<(usize, clients::Old)> = which.iter().filter_map(|&at| Some((at, found.get(at)?.0.clone()))).collect();
+        let (send, receive) = mpsc::channel();
+        let wake = ctx.clone();
+        let started = std::thread::Builder::new().name("update-ai-apps".to_owned()).spawn(move || {
+            for (at, old) in rows {
+                // The window may have closed meanwhile; then nobody listens, which is fine.
+                let _unheard = send.send((at, clients::update(&old, &exe)));
+                wake.request_repaint();
+            }
+        });
+        self.updating = started.ok().map(|_| receive);
+        self.updating.is_some()
+    }
+}
+
+/// The agent programs whose MCP servers Quill knows how to look at: Claude Code's and Grok's, as the settings
+/// name them, else where they are usually installed.
+fn ai_programs(agents: &Agents) -> Vec<(clients::App, PathBuf)> {
+    [(KIND_CLAUDE, clients::App::ClaudeCode), (KIND_GROK, clients::App::Grok)]
+        .into_iter()
+        .filter_map(|(kind, app)| {
+            let set = agents.local.iter().filter(|agent| agent.kind == kind).filter_map(crate::chat::command_of).find_map(locate);
+            Some((app, set.or_else(|| program(crate::chat::usual_command(kind)?))?))
+        })
+        .collect()
+}
+
+/// Looks on another thread for the AI apps that still reach Quill under the old name.
+// Agent: SPAWNS one short-lived thread, which READS the AI apps' settings and RUNS the agent programs' `mcp get`,
+// and WAKES the UI when done; `None` when there is no home folder or the thread couldn't start.
+pub fn look_for_old_clients(agents: &Agents, ctx: &egui::Context) -> Option<mpsc::Receiver<Vec<clients::Old>>> {
+    let home = crate::imagery::store::home()?;
+    let agents = agents.clone();
+    let (send, receive) = mpsc::channel();
+    let wake = ctx.clone();
+    let started = std::thread::Builder::new().name("find-old-ai-apps".to_owned()).spawn(move || {
+        // Nobody may listen any more, which is fine.
+        let _unheard = send.send(clients::find(&home, &ai_programs(&agents)));
+        wake.request_repaint();
+    });
+    started.ok().map(|_| receive)
 }
 
 /// A number of pixels.
@@ -2169,19 +2325,19 @@ fn image_form(ui: &mut Ui, form: &mut ImageForm, prefs: &Prefs, palette: Palette
 }
 
 /// The line that adds Quill's tool server to an agent program's MCP servers, for the user to read.
-fn hook_line(command: &str, pencraft: &str) -> String {
-    format!("{command} mcp add pencraft -- {} mcp", serde_json::to_string(pencraft).unwrap_or_else(|_| pencraft.to_owned()))
+fn hook_line(command: &str, exe: &str) -> String {
+    format!("{command} mcp add quill -- {} mcp", serde_json::to_string(exe).unwrap_or_else(|_| exe.to_owned()))
 }
 
 /// Adds Quill's tool server to the MCP servers of the agent program at `program` (`<program> mcp add`).
 // Agent: SPAWNS one short-lived thread, which runs the program and WAKES the UI with what to tell the user;
 // WRITES the program's own settings file, on the user's click only.
 fn hook(program: PathBuf, ctx: &egui::Context) -> Option<mpsc::Receiver<String>> {
-    let pencraft = std::env::current_exe().ok()?;
+    let exe = std::env::current_exe().ok()?;
     let (send, receive) = mpsc::channel();
     let wake = ctx.clone();
     let started = std::thread::Builder::new().name("hook-agent".to_owned()).spawn(move || {
-        let ran = std::process::Command::new(&program).args(["mcp", "add", "pencraft", "--"]).arg(&pencraft).arg("mcp").output();
+        let ran = std::process::Command::new(&program).args(["mcp", "add", "quill", "--"]).arg(&exe).arg("mcp").output();
         let said = match ran {
             Ok(output) if output.status.success() => "Quill's tools were added to the program's MCP servers.".to_owned(),
             Ok(output) => {
@@ -2210,10 +2366,10 @@ fn cli_tools(
     let tools = match form.kind.as_str() {
         KIND_CLAUDE => "Claude Code is handed Quill's tools each time it answers. There is nothing to set up.",
         KIND_GROK => {
-            "Grok works on your documents through its own MCP servers: Quill has to be added there once, under the name \"pencraft\". Only that server's tools are approved for the chat."
+            "Grok works on your documents through its own MCP servers: Quill has to be added there once, under the name \"quill\". Only that server's tools are approved for the chat."
         }
         _ => {
-            "The program works on your documents through its own MCP servers: add `pencraft mcp` there once (the MCP page has the lines to copy), and let it use that server's tools without asking."
+            "The program works on your documents through its own MCP servers: add `quill mcp` there once (the MCP page has the lines to copy), and let it use that server's tools without asking."
         }
     };
     ui.add(egui::Label::new(RichText::new(tools).size(theme::SETTINGS_NOTE_TEXT).color(palette.muted)).wrap());
@@ -2221,16 +2377,14 @@ fn cli_tools(
         return;
     }
     ui.add_space(theme::SETTINGS_PART_GAP);
-    let pencraft = std::env::current_exe().map_or_else(|_| "pencraft".to_owned(), |path| path.display().to_string());
+    let exe = std::env::current_exe().map_or_else(|_| "quill".to_owned(), |path| path.display().to_string());
     egui::Frame::new()
         .fill(palette.hover)
         .corner_radius(theme::SETTINGS_CODE_RADIUS)
         .inner_margin(egui::Margin::symmetric(theme::SETTINGS_CODE_MARGIN[0], theme::SETTINGS_CODE_MARGIN[1]))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.add(
-                egui::Label::new(RichText::new(hook_line(command.unwrap_or("grok"), &pencraft)).monospace().size(theme::SETTINGS_NOTE_TEXT)).wrap(),
-            );
+            ui.add(egui::Label::new(RichText::new(hook_line(command.unwrap_or("grok"), &exe)).monospace().size(theme::SETTINGS_NOTE_TEXT)).wrap());
         });
     ui.add_space(theme::SETTINGS_PART_GAP);
     let add = if hooking.is_some() { "Adding…" } else { "Add Quill to Grok" };
@@ -3020,7 +3174,7 @@ mod tests {
 
     #[test]
     fn a_program_is_found_by_its_path_or_its_command() {
-        let folder = std::env::temp_dir().join(format!("pencraft-installed-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("quill-installed-{}", std::process::id()));
         std::fs::create_dir_all(&folder).unwrap();
         let file = folder.join(&file_names("claude")[0]);
         std::fs::write(&file, "").unwrap();
@@ -3031,6 +3185,18 @@ mod tests {
         assert_eq!(locate(&format!(" {} ", file.display())), Some(file));
         assert_eq!(locate(&folder.join("codex").display().to_string()), None);
         assert_eq!(locate("no-such-program-anywhere"), None);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn the_ai_programs_are_the_ones_the_settings_name() {
+        let folder = std::env::temp_dir().join(format!("quill-ai-programs-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let mine = folder.join("my-claude");
+        std::fs::write(&mine, "").unwrap();
+        let mut agents = Agents::default();
+        agents.local[0].program = mine.display().to_string();
+        assert_eq!(ai_programs(&agents).first(), Some(&(clients::App::ClaudeCode, mine)));
         std::fs::remove_dir_all(folder).unwrap();
     }
 
@@ -3056,7 +3222,7 @@ mod tests {
         assert!(form.agent(&agents.local).is_none());
         let grok = CliForm::of(1, &agents.local[1]);
         assert_eq!(grok.agent(&agents.local).as_ref(), Some(&agents.local[1]));
-        assert_eq!(hook_line("grok", "/Apps/My Pencraft/pencraft"), r#"grok mcp add pencraft -- "/Apps/My Pencraft/pencraft" mcp"#);
+        assert_eq!(hook_line("grok", "/Apps/My Quill/quill"), r#"grok mcp add quill -- "/Apps/My Quill/quill" mcp"#);
         // The cards follow what the search found, and a turned-off agent says so.
         let mut settings = Settings::default();
         assert_eq!(settings.local_link(&agents.local[1]), Link::Checking);
@@ -3129,10 +3295,10 @@ mod tests {
         let written = serde_json::to_string(&prefs).unwrap();
         assert_eq!(serde_json::from_str::<Prefs>(&written).unwrap(), prefs);
         // A path with a space stays one word for the shell and one string in the files.
-        let [(_, _, claude), (_, _, codex), (_, _, json)] = client_setups("/Apps/My Pencraft/pencraft");
-        assert_eq!(claude, r#"claude mcp add pencraft -- "/Apps/My Pencraft/pencraft" mcp"#);
-        assert!(codex.contains(r#"command = "/Apps/My Pencraft/pencraft""#));
-        assert_eq!(serde_json::from_str::<serde_json::Value>(&json).unwrap()["mcpServers"]["pencraft"]["args"], serde_json::json!(["mcp"]));
+        let [(_, _, claude), (_, _, codex), (_, _, json)] = client_setups("/Apps/My Quill/quill");
+        assert_eq!(claude, r#"claude mcp add quill -- "/Apps/My Quill/quill" mcp"#);
+        assert!(codex.contains("[mcp_servers.quill]") && codex.contains(r#"command = "/Apps/My Quill/quill""#));
+        assert_eq!(serde_json::from_str::<serde_json::Value>(&json).unwrap()["mcpServers"]["quill"]["args"], serde_json::json!(["mcp"]));
         assert_eq!(tool_words("Read layers. Then more."), "Read layers");
         assert_eq!(tool_words(&"a".repeat(200)).chars().count(), MOST_TOOL_WORDS);
         // Every tool's line on the page is short enough for its row.

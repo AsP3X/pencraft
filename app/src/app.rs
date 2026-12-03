@@ -167,7 +167,7 @@ pub struct Launch {
 impl Launch {
     /// Whether this run may ask GitHub for a newer version and offer it.
     // Human: a picture, a private run and one an AI client started in the background stay offline and show
-    // nothing nobody asked for. `pencraft mcp` never gets this far.
+    // nothing nobody asked for. `quill mcp` never gets this far.
     #[must_use]
     pub fn looks_for_updates(&self) -> bool {
         // A made-up download keeps the card to itself: a real answer from GitHub would take its place.
@@ -212,6 +212,8 @@ pub struct App {
     tool_send: std::sync::mpsc::Sender<crate::link::Call>,
     /// The update of the files of older versions in a folder, while it runs on another thread.
     sweeping: Option<std::sync::mpsc::Receiver<crate::legacy::files::Swept>>,
+    /// The search for AI apps that still reach Quill under its old name, while it runs at the start.
+    old_clients: Option<std::sync::mpsc::Receiver<Vec<crate::legacy::clients::Old>>>,
     /// The chats with an AI model: one for each open document that has been talked in, and the home screen's.
     talks: Vec<talk::Talk>,
     /// How many chats this run has started; the next one's number follows from it.
@@ -445,8 +447,11 @@ fn looks_up_prices(agents: &crate::prefs::Agents, launch: &Launch) -> bool {
         && (agents.providers.iter().any(|provider| provider.key_ref.is_some()) || crate::chat::key_in_environment())
 }
 
+/// What the user is told when AI apps still reach Quill under its old name.
+const OLD_CLIENTS_NOTICE: &str = "Some AI apps still reach Quill under its old name. Update them in Settings → MCP.";
+
 /// The clipboard text format: a JSON object with this key holding the copied nodes.
-const CLIPBOARD_KEY: &str = "pencraftNodes";
+const CLIPBOARD_KEY: &str = "quillNodes";
 
 impl App {
     /// Builds the app from the eframe creation context.
@@ -492,6 +497,7 @@ impl App {
             tool_calls,
             tool_send,
             sweeping: None,
+            old_clients: None,
             talks: Vec::new(),
             talks_made: 0,
             shown: 0,
@@ -508,6 +514,11 @@ impl App {
             home: home::Home::default(),
         };
         app.find_assistants();
+        // Human: a user whose AI apps still reach Quill under its old name is told once, at the first start that
+        // finds them; a picture, a private run and an AI app's background run don't look.
+        if !app.prefs.get().general.old_clients_told && launch.screenshot.is_none() && !launch.private && !launch.background {
+            app.old_clients = crate::settings::look_for_old_clients(&app.prefs.get().agents, &cc.egui_ctx);
+        }
         // Human: a made-up download stands still in a picture and goes on by itself in a window.
         app.updates.pose_as(
             launch.update_download.map(|percent| (percent, launch.screenshot.is_none())),
@@ -1317,6 +1328,23 @@ impl App {
                 self.say("Updating files from older versions…");
             }
             Err(error) => self.warn(format!("Files from older versions couldn't be updated: {error}")),
+        }
+    }
+
+    /// Tells the user once that some AI apps still reach Quill under its old name, when the search at the start
+    /// found any.
+    fn tell_old_clients(&mut self) {
+        let Some(receive) = &self.old_clients else { return };
+        match receive.try_recv() {
+            Ok(found) => {
+                self.old_clients = None;
+                if !found.is_empty() {
+                    self.prefs.update(|p| p.general.old_clients_told = true);
+                    self.say(OLD_CLIENTS_NOTICE);
+                }
+            }
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => self.old_clients = None,
+            Err(std::sync::mpsc::TryRecvError::Empty) => {}
         }
     }
 
@@ -2310,6 +2338,7 @@ impl eframe::App for App {
         }
         self.serve_tools(ctx);
         self.tell_old_files();
+        self.tell_old_clients();
         if self.poll_chats() {
             ctx.request_repaint();
         }

@@ -49,7 +49,7 @@ const NOTE_CHECK: Duration = Duration::from_secs(2);
 /// The message that asks a server whether it is there.
 const PING: &str = r#"{"jsonrpc":"2.0","id":0,"method":"ping"}"#;
 /// The name clients are shown.
-const SERVER_NAME: &str = "pencraft";
+const SERVER_NAME: &str = "quill";
 /// The message a second Quill sends the running one to have it open files ([`hand_over`]), and the name
 /// its [`Call`] has in the app. No tool of this name is offered to models.
 pub const OPEN: &str = "pencraft/open";
@@ -749,7 +749,7 @@ mod tests {
     fn a_client_is_greeted_and_told_the_tools() {
         let (shared, _calls) = shared();
         let hello = answer(&json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": { "protocolVersion": "2024-11-05", "clientInfo": { "name": "Some Agent" } } }), None, &shared).unwrap();
-        assert_eq!((&hello["result"]["protocolVersion"], &hello["result"]["serverInfo"]["name"]), (&json!("2024-11-05"), &json!("pencraft")));
+        assert_eq!((&hello["result"]["protocolVersion"], &hello["result"]["serverInfo"]["name"]), (&json!("2024-11-05"), &json!("quill")));
         assert_eq!(*lock(&shared.client), "Some Agent");
         assert!(answer(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }), None, &shared).is_none());
         let list = answer(&json!({ "jsonrpc": "2.0", "id": "a", "method": "tools/list" }), None, &shared).unwrap();

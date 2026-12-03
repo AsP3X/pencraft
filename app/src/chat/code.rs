@@ -5,7 +5,7 @@
 //! it `streaming-messages-json`); a later message continues the same session.
 //!
 //! Claude Code is given this app as its one tool server on the command line and none of its own tools. Grok
-//! takes no tool server on the command line: it reaches the app through `pencraft mcp`, which the user adds to
+//! takes no tool server on the command line: it reaches the app through `quill mcp`, which the user adds to
 //! Grok's MCP servers once (Settings → Agents), and only that server's tools are approved for it.
 
 use std::io::{BufRead, BufReader, Read, Write};
@@ -21,7 +21,7 @@ use super::usage::{self, Used};
 use crate::app::lock;
 
 /// The name the app's tool server has for Claude Code.
-const SERVER: &str = "pencraft";
+const SERVER: &str = "quill";
 /// How much of what the program wrote to its error output is shown when it fails.
 const MOST_ERROR_TEXT: usize = 600;
 
@@ -196,15 +196,17 @@ fn claude(job: &Job<'_>, config: &Path) -> Command {
 }
 
 /// The command that answers `job` with Grok; the message is in the file `prompt`.
-// Human: only the tools of the server called "pencraft" in Grok's own settings are approved; anything else
-// Grok would ask about is refused, since nobody can answer its question here. The message travels in a file:
-// with attached text it can be longer than a command line may be. Grok reaches the app as any outside client
-// does, so its tools work on the design in front, not on the design this chat belongs to.
+// Human: only the tools of the server called "quill" in Grok's own settings are approved, and those of the
+// entry it may still have under the old name; anything else Grok would ask about is refused, since nobody can
+// answer its question here. The message travels in a file: with attached text it can be longer than a command
+// line may be. Grok reaches the app as any outside client does, so its tools work on the design in front, not
+// on the design this chat belongs to.
 fn grok(job: &Job<'_>, prompt: &Path) -> Command {
     let mut command = Command::new(job.program);
     command
         .args(["--output-format", "streaming-messages-json", "--include-partial-messages"])
         .args(["--allow", &format!("MCPTool({SERVER}__*)"), "--rules", &super::brief(false, job.instructions)])
+        .args(["--allow", &format!("MCPTool({}__*)", crate::legacy::clients::OLD_SERVER)]) // Transition (old name): remove in the cleanup release.
         .arg("--prompt-file")
         .arg(prompt);
     if !job.model.is_empty() {
@@ -500,9 +502,9 @@ mod tests {
             r#"{"type":"system","subtype":"status","status":"requesting"}"#,
             r#"{"type":"stream_event","event":{"type":"message_start","message":{}}}"#,
             r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hello"}}}"#,
-            r#"{"type":"stream_event","event":{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"t1","name":"mcp__pencraft__edit_layers","input":{}}}}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"t1","name":"mcp__quill__edit_layers","input":{}}}}"#,
             r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Hello"}]}}"#,
-            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__pencraft__edit_layers","input":{"description":"add"}}]}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__quill__edit_layers","input":{"description":"add"}}]}}"#,
             r#"{"type":"user","message":{"role":"user","content":[{"tool_use_id":"t1","type":"tool_result","is_error":true,"content":"no"}]}}"#,
             r#"{"type":"stream_event","event":{"type":"message_start","message":{}}}"#,
             r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"hm"}}}"#,
@@ -518,7 +520,7 @@ mod tests {
             vec![
                 r#"Session("abc")"#,
                 r#"Text("Hello")"#,
-                r#"Tool { id: "t1", name: "mcp__pencraft__edit_layers" }"#,
+                r#"Tool { id: "t1", name: "mcp__quill__edit_layers" }"#,
                 r#"ToolInput { id: "t1", input: Object {"description": String("add")} }"#,
                 r#"ToolEnd { id: "t1", failed: true }"#,
                 "Break",
@@ -584,7 +586,7 @@ mod tests {
         let after = |flag: &str| args.iter().position(|a| a == flag).and_then(|at| args.get(at + 1)).cloned();
         assert_eq!(
             (after("--tools"), after("--allowedTools"), after("--model"), after("--resume")),
-            (Some(String::new()), Some("mcp__pencraft".to_owned()), Some("claude-opus-5-5".to_owned()), Some("abc".to_owned()))
+            (Some(String::new()), Some("mcp__quill".to_owned()), Some("claude-opus-5-5".to_owned()), Some("abc".to_owned()))
         );
         assert!(args.contains(&"--strict-mcp-config".to_owned()));
         // Without pictures the message goes in as plain text; with one, as a JSON line the program is told of.
@@ -603,8 +605,8 @@ mod tests {
         assert_eq!(after("--mcp-config").as_deref(), Some("/home/me/.quill/mcp.json"));
         assert!(!args.iter().any(|arg| arg.contains("s3cret")));
         let servers = servers(&job, 4242, "s3cret");
-        assert_eq!(servers["mcpServers"]["pencraft"]["url"], "http://127.0.0.1:4242/mcp?chat=3");
-        assert_eq!(servers["mcpServers"]["pencraft"]["headers"]["Authorization"], "Bearer s3cret");
+        assert_eq!(servers["mcpServers"]["quill"]["url"], "http://127.0.0.1:4242/mcp?chat=3");
+        assert_eq!(servers["mcpServers"]["quill"]["headers"]["Authorization"], "Bearer s3cret");
         let config = RunFile::config(3, &servers).unwrap();
         let path = config.0.clone();
         assert_eq!(serde_json::from_slice::<Value>(&std::fs::read(&path).unwrap()).unwrap(), servers);
@@ -648,7 +650,7 @@ mod tests {
         let after = |args: &[String], flag: &str| args.iter().position(|a| a == flag).and_then(|at| args.get(at + 1)).cloned();
         assert_eq!(
             (after(&plain, "--output-format"), after(&plain, "--allow"), after(&plain, "--prompt-file")),
-            (Some("streaming-messages-json".to_owned()), Some("MCPTool(pencraft__*)".to_owned()), Some("/tmp/m.txt".to_owned()))
+            (Some("streaming-messages-json".to_owned()), Some("MCPTool(quill__*)".to_owned()), Some("/tmp/m.txt".to_owned()))
         );
         // The user's standing instructions travel in the rules; its own default model unless one is named; a
         // later message continues the session.
@@ -661,5 +663,23 @@ mod tests {
         let later = args(&Job { model: "grok-4.7", session: Some("abc"), ..job });
         assert_eq!((after(&later, "--model"), after(&later, "--resume")), (Some("grok-4.7".to_owned()), Some("abc".to_owned())));
         assert_eq!(tail("  not signed in \n"), "not signed in");
+    }
+
+    #[test]
+    fn grok_allows_both_names() {
+        let job = Job {
+            flavor: Flavor::Grok,
+            program: Path::new("/bin/grok"),
+            model: "",
+            instructions: "",
+            prompt: "hi",
+            pictures: &[],
+            session: None,
+            server: None,
+            chat: 3,
+        };
+        let args: Vec<String> = grok(&job, Path::new("/tmp/m.txt")).get_args().map(|a| a.to_string_lossy().into_owned()).collect();
+        let allowed: Vec<&str> = args.windows(2).filter(|pair| pair[0] == "--allow").map(|pair| pair[1].as_str()).collect();
+        assert_eq!(allowed, ["MCPTool(quill__*)".to_owned(), format!("MCPTool({}__*)", crate::legacy::clients::OLD_SERVER)]);
     }
 }
