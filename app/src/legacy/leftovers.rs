@@ -50,15 +50,18 @@ foreach ($hive in @(@('LocalMachine', '1'), @('CurrentUser', '0'))) {
     $root = [Microsoft.Win32.RegistryKey]::OpenBaseKey($hive[0], $view).OpenSubKey('SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall')
     if ($root) {
       foreach ($name in $root.GetSubKeyNames()) {
-        $entry = $root.OpenSubKey($name)
-        if ($entry) {
-          $fields = @($hive[1], $name) + ('DisplayName', 'DisplayVersion', 'InstallLocation', 'UninstallString' | ForEach-Object { ([string]$entry.GetValue($_)) -replace '[\t\r\n]', ' ' })
-          $fields -join [char]9
-        }
+        try {
+          $entry = $root.OpenSubKey($name)
+          if ($entry) {
+            $fields = @($hive[1], $name) + ('DisplayName', 'DisplayVersion', 'InstallLocation', 'UninstallString' | ForEach-Object { ([string]$entry.GetValue($_)) -replace '[\t\r\n]', ' ' })
+            $fields -join [char]9
+          }
+        } catch { }
       }
     }
   }
-}";
+}
+exit 0";
 /// What PowerShell is told first, so that what it prints is UTF-8.
 const UTF8_OUTPUT: &str = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; ";
 /// What Windows says when a program can only start with an administrator's consent (`ERROR_ELEVATION_REQUIRED`).
@@ -181,8 +184,23 @@ fn version(text: &str) -> Option<(u32, u32, u32)> {
 // Human: Windows doesn't tell paths by their capitals, so neither does this.
 #[must_use]
 fn holds(location: &str, own: &Path) -> bool {
-    let folder = location.trim().trim_end_matches(['\\', '/']).to_lowercase();
-    !folder.is_empty() && Path::new(&own.to_string_lossy().to_lowercase()).starts_with(&folder)
+    let folder = plain(location.trim().trim_end_matches(['\\', '/'])).to_lowercase();
+    !folder.is_empty() && Path::new(&plain(&own.to_string_lossy()).to_lowercase()).starts_with(&folder)
+}
+
+/// A Windows path without the extended-length prefix that `canonicalize` gives it (`\\?\C:\…` becomes `C:\…`,
+/// `\\?\UNC\server\…` becomes `\\server\…`), so that it compares with what the registry and the process list say.
+#[must_use]
+fn plain(path: &str) -> String {
+    if let Some(share) = path.strip_prefix(r"\\?\UNC\") { format!(r"\\{share}") } else { path.strip_prefix(r"\\?\").unwrap_or(path).to_owned() }
+}
+
+/// [`plain`], for a path.
+fn plain_path(path: PathBuf) -> PathBuf {
+    match path.to_str() {
+        Some(text) if text.starts_with(r"\\?\") => PathBuf::from(plain(text)),
+        _ => path,
+    }
 }
 
 /// Whether the file at `path` is the program of an older version: it has the old program's name, and no Quill
@@ -209,7 +227,7 @@ pub fn find() -> Vec<Copy> {
     for folder in crate::settings::program_folders() {
         for name in OLD_PROGRAMS {
             let path = folder.join(name);
-            let real = path.canonicalize().unwrap_or_else(|_| path.clone());
+            let real = path.canonicalize().map_or_else(|_| path.clone(), plain_path);
             if path.is_file() && is_old_program(&path) && counts(&real, &own, &trash, &read_only) && !programs.contains(&path) {
                 programs.push(path);
             }
@@ -237,7 +255,7 @@ pub fn find() -> Vec<Copy> {
         }
     }
     for path in programs {
-        let real = path.canonicalize().unwrap_or_else(|_| path.clone());
+        let real = path.canonicalize().map_or_else(|_| path.clone(), plain_path);
         let inside = |at: &PathBuf| holds(&at.to_string_lossy(), &path) || holds(&at.to_string_lossy(), &real);
         if !found.iter().any(|(at, _)| inside(at)) {
             found.push((path, How::Program));
@@ -312,7 +330,7 @@ pub fn show(path: &Path) {
 /// Quill's own place: its bundle on a Mac, its program elsewhere.
 fn own_place() -> Option<PathBuf> {
     let program = std::env::current_exe().ok()?;
-    let program = program.canonicalize().unwrap_or(program);
+    let program = program.canonicalize().map_or(program, plain_path);
     Some(crate::update::install::bundle_of(&program).unwrap_or(program))
 }
 
@@ -369,7 +387,8 @@ fn read_only_mounts(printed: &str) -> Vec<PathBuf> {
 fn registry_entries(printed: &str) -> Vec<(Entry, bool)> {
     let mut old_products: Vec<String> = Vec::new();
     let mut found: Vec<(Entry, bool)> = Vec::new();
-    for line in printed.lines() {
+    // Human: a byte order mark before the first line would hide the line of the product codes.
+    for line in printed.trim_start_matches('\u{feff}').lines() {
         let fields: Vec<&str> = line.trim_end_matches('\r').split('\t').collect();
         match fields.as_slice() {
             ["codes", codes] => old_products.extend(codes.split(',').filter_map(unpacked)),
@@ -416,21 +435,22 @@ fn uninstall_command(entry: &Entry) -> Option<Vec<OsString>> {
     (!program.is_empty()).then(|| vec![program.into(), "/SILENT".into()])
 }
 
-/// Where an install is: the folder its entry names. The MSI of older versions names none: then the folder of an
-/// older version's program found on PATH (`programs`), or else its own folder in Program Files
-/// (`program_files`) when that is there (`is_folder` says); the entry's name only when none of those is known.
+/// Where an install is: the folder its entry names. The MSI of older versions names none: then its own folder in
+/// Program Files (`program_files`) when that is there (`is_folder` says), or else the folder of an older
+/// version's program found on PATH (`programs`) when that folder has the old install folder's name; the
+/// entry's name only when none of those is known.
+// Human: a stray copy of the old program somewhere else on PATH (`C:\tools`) is not the MSI's folder.
 #[must_use]
 fn install_place(entry: &Entry, programs: &[PathBuf], program_files: Option<&Path>, is_folder: &dyn Fn(&Path) -> bool) -> PathBuf {
     let folder = entry.install_location.trim().trim_end_matches(['\\', '/']);
     if !folder.is_empty() {
         return PathBuf::from(folder);
     }
-    programs
-        .iter()
-        .filter_map(|program| program.parent())
-        .chain(program_files.map(|folder| folder.join(OLD_INSTALL_FOLDER)).as_deref().filter(|folder| is_folder(folder)))
-        .next()
-        .map_or_else(|| PathBuf::from(entry.display_name.trim()), Path::to_path_buf)
+    let own_folder = program_files.map(|folder| folder.join(OLD_INSTALL_FOLDER)).filter(|folder| is_folder(folder));
+    let named = |folder: &&Path| folder.file_name().is_some_and(|name| name.eq_ignore_ascii_case(OLD_INSTALL_FOLDER));
+    own_folder
+        .or_else(|| programs.iter().filter_map(|program| program.parent()).find(named).map(Path::to_path_buf))
+        .unwrap_or_else(|| PathBuf::from(entry.display_name.trim()))
 }
 
 /// A GUID as Windows keeps it under `UpgradeCodes`: each of the first three parts backwards, and each byte of
@@ -475,7 +495,7 @@ fn process_paths() -> String {
 // Human: Windows doesn't tell paths by their capitals, so neither does this there.
 #[must_use]
 fn runs_inside(listing: &str, at: &Path) -> bool {
-    let fold = |text: &str| if cfg!(windows) { text.to_lowercase() } else { text.to_owned() };
+    let fold = |text: &str| if cfg!(windows) { plain(text).to_lowercase() } else { text.to_owned() };
     let at = PathBuf::from(fold(&at.to_string_lossy()));
     !at.as_os_str().is_empty() && listing.lines().map(str::trim).filter(|line| !line.is_empty()).any(|line| Path::new(&fold(line)).starts_with(&at))
 }
@@ -677,6 +697,12 @@ mod tests {
         assert!(holds("/opt/pencraft-tools/", Path::new("/opt/pencraft-tools/quill")));
         assert!(!holds("/opt/pencraft-tools/", Path::new("/opt/quill/quill")));
         assert!(!holds("", Path::new("/opt/quill/quill")));
+        // Human: Quill's own program as `canonicalize` gives it on Windows, with the extended-length prefix.
+        assert_eq!(holds(location, Path::new(r"\\?\D:\Apps\pencraft-tools\quill.exe")), cfg!(windows));
+        assert_eq!(plain(r"\\?\D:\Apps\quill.exe"), r"D:\Apps\quill.exe");
+        assert_eq!(plain(r"\\?\UNC\server\share\quill.exe"), r"\\server\share\quill.exe");
+        assert_eq!(plain("/opt/quill/quill"), "/opt/quill/quill");
+        assert_eq!(plain_path(PathBuf::from(r"\\?\C:\Q\quill.exe")), PathBuf::from(r"C:\Q\quill.exe"));
     }
 
     #[test]
@@ -684,9 +710,15 @@ mod tests {
         let msi = Entry { display_name: "Quill".to_owned(), ..Entry::default() };
         let on_path = [PathBuf::from("/pf/Pencraft/pencraft.exe")];
         let program_files = Path::new("/pf");
+        let there = |folder: &Path| folder == Path::new("/pf/Pencraft");
         assert_eq!(install_place(&msi, &on_path, Some(program_files), &|_| false), PathBuf::from("/pf/Pencraft"));
-        assert_eq!(install_place(&msi, &[], Some(program_files), &|folder| folder == Path::new("/pf/Pencraft")), PathBuf::from("/pf/Pencraft"));
+        assert_eq!(install_place(&msi, &[], Some(program_files), &there), PathBuf::from("/pf/Pencraft"));
         assert_eq!(install_place(&msi, &[], Some(program_files), &|_| false), PathBuf::from("Quill"));
+        // Human: a stray old program elsewhere on PATH is never the MSI's folder, also when it comes first.
+        let stray = [PathBuf::from("/tools/pencraft.exe"), PathBuf::from("/other/Pencraft/pencraft.exe")];
+        assert_eq!(install_place(&msi, &stray, Some(program_files), &there), PathBuf::from("/pf/Pencraft"));
+        assert_eq!(install_place(&msi, &stray, Some(program_files), &|_| false), PathBuf::from("/other/Pencraft"));
+        assert_eq!(install_place(&msi, &stray[..1], Some(program_files), &|_| false), PathBuf::from("Quill"));
         let named = Entry { install_location: "/somewhere/Pencraft/".to_owned(), ..msi };
         assert_eq!(install_place(&named, &on_path, Some(program_files), &|_| true), PathBuf::from("/somewhere/Pencraft"));
     }
@@ -769,6 +801,8 @@ mod tests {
             1\tEmpty\t\t\t\t\r\n";
         let entries = registry_entries(printed);
         assert_eq!(entries.len(), 2);
+        // Human: a byte order mark before the output changes nothing.
+        assert_eq!(registry_entries(&format!("\u{feff}{printed}")), entries);
         let (msi, for_all) = &entries[0];
         assert!(*for_all);
         assert_eq!((msi.upgrade_code.as_str(), msi.display_version.as_str()), (OLD_UPGRADE_CODE, "0.4.2"));
@@ -788,7 +822,7 @@ mod tests {
         assert_eq!(packed(OLD_UPGRADE_CODE), "D5BDC4F83CF73FD4A8D5F78551119230");
         assert_eq!(unpacked("D5BDC4F83CF73FD4A8D5F78551119230").as_deref(), Some(format!("{{{OLD_UPGRADE_CODE}}}").as_str()));
         assert_eq!(unpacked("not packed"), None);
-        assert!(REGISTRY_SCRIPT.contains("PACKED"));
+        assert!(REGISTRY_SCRIPT.contains("PACKED") && REGISTRY_SCRIPT.contains("catch") && REGISTRY_SCRIPT.trim_end().ends_with("exit 0"));
     }
 
     #[test]
