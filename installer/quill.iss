@@ -20,6 +20,8 @@
 #define OldName "Pencraft" // Transition (old name): remove in the cleanup release.
 ; The program under its old name too, so a command line found through PATH keeps working.
 #define OldExe "pencraft.exe" // Transition (old name): remove in the cleanup release.
+; The ending of the old design files, which Quill still opens.
+#define OldExt "pencraft" // Transition (old name): remove in the cleanup release.
 #define AppExe "quill.exe"
 #define Publisher "Quill"
 #ifndef AppVersion
@@ -36,9 +38,9 @@ AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher={#Publisher}
 DefaultDirName={autopf}\{#AppFolder}
-; An update installs into the default folder, not where the app was: that is
-; what moves an install of the old name into Quill.
-UsePreviousAppDir=no
+; An update installs where the app already is. InitializeWizard changes the
+; folder an install of the old name is in to the Quill folder beside it.
+UsePreviousAppDir=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -63,17 +65,18 @@ UninstallDisplayIcon={app}\{#AppExe}
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "associate"; Description: "Open .quill and .pen files with {#AppName}"
+Name: "associate"; Description: "Open .quill, .pen and older design files with {#AppName}"
 Name: "addtopath"; Description: "Add to PATH, so AI clients can run quill mcp"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [InstallDelete]
-; The shortcuts an install made under the old name; the ones under [Icons]
+; Transition (old name): remove in the cleanup release. The shortcuts an install made under the old name; the ones under [Icons]
 ; take their place, so only "Quill" is left after an update.
 Type: files; Name: "{autoprograms}\{#OldName}.lnk"
 Type: files; Name: "{autodesktop}\{#OldName}.lnk"
-; Transition: the folder of the old install, with the program and uninstaller in it.
-Type: filesandordirs; Name: "{autopf}\{#OldName}"
+; Transition (old name): remove in the cleanup release. The folder of the old install, with the program and uninstaller in it.
+; It is only known when InitializeWizard found the install in a folder of the old name.
+Type: filesandordirs; Name: "{code:OldFolder}"; Check: HasOldFolder
 
 [Files]
 Source: "{#ExePath}"; DestDir: "{app}"; DestName: "{#AppExe}"; Flags: ignoreversion
@@ -89,14 +92,16 @@ Root: HKA; Subkey: "Software\Classes\.pen\OpenWithProgids"; ValueType: string; V
 Root: HKA; Subkey: "Software\Classes\.quill\OpenWithProgids"; ValueType: string; ValueName: "Quill.Design"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
 ; .quill is Quill's own ending, so Quill is what opens it: without this the Explorer shows such a file with a
 ; blank sheet for an icon and asks what to open it with. .pen is only offered ("Open with"), because it
-; belongs to other programs too.
+; belongs to other programs too. The ending of the old design files, which Quill still opens, is offered the same way.
+; Transition (old name): remove in the cleanup release.
+Root: HKA; Subkey: "Software\Classes\.{#OldExt}\OpenWithProgids"; ValueType: string; ValueName: "Quill.Design"; ValueData: ""; Flags: uninsdeletevalue; Tasks: associate
 Root: HKA; Subkey: "Software\Classes\.quill"; ValueType: string; ValueName: ""; ValueData: "Quill.Design"; Flags: uninsdeletevalue; Tasks: associate
 Root: HKA; Subkey: "Software\Classes\Quill.Design"; ValueType: string; ValueName: ""; ValueData: "Quill design"; Flags: uninsdeletekey; Tasks: associate
 Root: HKA; Subkey: "Software\Classes\Quill.Design\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#AppExe},0"; Tasks: associate
 Root: HKA; Subkey: "Software\Classes\Quill.Design\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#AppExe}"" ""%1"""; Tasks: associate
-; Transition: what an install of the old name left behind: its file type values and its registry key.
+; Transition (old name): remove in the cleanup release. What an install of the old name left behind: its file type values and its registry key.
 Root: HKA; Subkey: "Software\Classes\.pen\OpenWithProgids"; ValueType: none; ValueName: "{#OldName}.Design"; Flags: deletevalue
-Root: HKA; Subkey: "Software\Classes\.{#OldName}\OpenWithProgids"; ValueType: none; ValueName: "{#OldName}.Design"; Flags: deletevalue
+Root: HKA; Subkey: "Software\Classes\.{#OldExt}\OpenWithProgids"; ValueType: none; ValueName: "{#OldName}.Design"; Flags: deletevalue
 Root: HKA; Subkey: "Software\Classes\.quill\OpenWithProgids"; ValueType: none; ValueName: "{#OldName}.Design"; Flags: deletevalue
 Root: HKA; Subkey: "Software\Classes\{#OldName}.Design"; ValueType: none; Flags: deletekey
 Root: HKCU; Subkey: "Software\{#OldName}"; ValueType: none; Flags: deletekey
@@ -161,6 +166,36 @@ begin
     exit;
   WaitForSingleObject(Handle, 30000);
   CloseHandle(Handle);
+end;
+
+// The folder an install of the old name is in, or ''. // Transition (old name): remove in the cleanup release.
+var
+  OldDir: String; // Transition (old name): remove in the cleanup release.
+
+function HasOldFolder: Boolean; // Transition (old name): remove in the cleanup release.
+begin
+  Result := OldDir <> '';
+end;
+
+function OldFolder(Param: String): String; // Transition (old name): remove in the cleanup release.
+begin
+  Result := OldDir;
+end;
+
+// An install of the old name is in a folder of that name. The folder the
+// wizard installs into becomes the Quill folder beside it, and the old one is
+// remembered, to be deleted and taken out of PATH. This runs for a silent
+// update too. Any other folder is kept as it is.
+procedure InitializeWizard; // Transition (old name): remove in the cleanup release.
+var
+  Dir: String;
+begin
+  Dir := RemoveBackslashUnlessRoot(WizardForm.DirEdit.Text);
+  if CompareText(ExtractFileName(Dir), '{#OldName}') = 0 then
+  begin
+    OldDir := Dir;
+    WizardForm.DirEdit.Text := AddBackslash(ExtractFileDir(Dir)) + '{#AppFolder}';
+  end;
 end;
 
 // PATH lives in the machine environment for an install for everyone, and
@@ -236,7 +271,8 @@ begin
   begin
     AddToPath(ExpandConstant('{app}'));
     // The old folder is gone by now (see [InstallDelete]): take it out of PATH.
-    RemoveFromPath(ExpandConstant('{autopf}\{#OldName}')); // Transition (old name): remove in the cleanup release.
+    if OldDir <> '' then
+      RemoveFromPath(OldDir); // Transition (old name): remove in the cleanup release.
   end;
 end;
 
