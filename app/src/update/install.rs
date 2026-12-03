@@ -50,7 +50,10 @@ const SETUP_ARGS: [&str; 4] = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/R
 /// Waits until the app (`$1`) has quit, takes the old bundle (`$2`) away, puts the new one (`$3`) where it goes
 /// (`$4`: the old one's place, or beside it under the new name), and opens it. When the new one can't be moved
 /// in, the old one is put back and opened.
+// Human: something can have come under the new name since the download (a copy the user dragged in); it is
+// left alone, and the update goes in the old one's place, never into that folder.
 const SWAP: &str = r#"while kill -0 "$1" 2>/dev/null; do sleep 0.2; done
+if [ "$4" != "$2" ] && [ -e "$4" ]; then set -- "$1" "$2" "$3" "$2"; fi
 rm -rf "$2.old"
 if mv "$2" "$2.old"; then
   if mv "$3" "$4"; then rm -rf "$2.old"; else mv "$2.old" "$2"; fi
@@ -478,11 +481,10 @@ pub fn fetch(files: &Files, place: &Place, progress: &Progress) -> Result<Prepar
     }
 }
 
-/// Where the new bundle goes: beside the running `bundle` under [`BUNDLE`] while nothing is there (an older
-/// version's bundle takes the new name with the update), and in the running bundle's place otherwise.
+/// Where the new bundle goes: an older version's bundle takes the new name with the update while nothing is
+/// under it yet ([`crate::legacy::new_name`]); any other bundle, also one the user renamed, is updated in place.
 fn target(bundle: &Path, exists: &dyn Fn(&Path) -> bool) -> PathBuf {
-    let renamed = bundle.with_file_name(BUNDLE);
-    if exists(&renamed) { bundle.to_owned() } else { renamed }
+    crate::legacy::new_name(bundle, exists).unwrap_or_else(|| bundle.to_owned())
 }
 
 #[cfg(test)]
@@ -808,6 +810,9 @@ mod tests {
         assert_eq!(target(&old, &|path| path == applications.join(BUNDLE)), old);
         let new = applications.join(BUNDLE);
         assert_eq!(target(&new, &|path| path == new), new);
+        // Human: a copy the user named otherwise keeps its name, and no Quill.app is made beside it.
+        let renamed = applications.join("Quill Beta.app");
+        assert_eq!(target(&renamed, &|_| false), renamed);
     }
 
     #[test]
@@ -873,5 +878,22 @@ mod tests {
         assert_eq!(std::fs::read_to_string(bundle.join("version")).unwrap(), "new");
         assert!(!staged.exists());
         assert!(!folder.join("Quill.app.old").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_swap_leaves_a_bundle_that_came_under_the_new_name_alone() {
+        let folder = folder("swap-taken");
+        let ((bundle, target), staged) = (bundles(&folder, crate::legacy::OLD_BUNDLE), folder.join(".Quill-update.app"));
+        stand_ins(&bundle, &staged);
+        // Human: the user dragged a Quill.app in after the update was downloaded.
+        std::fs::create_dir_all(&target).unwrap();
+        std::fs::write(target.join("version"), "dragged").unwrap();
+        assert_eq!(swap(&bundle, &staged, &target), format!("{}\n", bundle.display()));
+        assert_eq!(std::fs::read_to_string(target.join("version")).unwrap(), "dragged");
+        assert_eq!(std::fs::read_dir(&target).unwrap().count(), 1);
+        assert_eq!(std::fs::read_to_string(bundle.join("version")).unwrap(), "new");
+        assert!(!staged.exists());
+        assert!(!folder.join(format!("{}.old", crate::legacy::OLD_BUNDLE)).exists());
     }
 }

@@ -169,11 +169,19 @@ fn forget_old_app_id(home: &Path) {
 #[must_use]
 pub fn bundle_rename(exe: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<(PathBuf, PathBuf)> {
     let bundle = install::bundle_of(exe)?;
+    let renamed = new_name(&bundle, exists)?;
+    Some((bundle, renamed))
+}
+
+/// The new name beside `bundle`, when `bundle` is an older version's and nothing is under the new name yet
+/// (`exists` says); `None` for any other bundle, one the user renamed too.
+#[must_use]
+pub fn new_name(bundle: &Path, exists: &dyn Fn(&Path) -> bool) -> Option<PathBuf> {
     if bundle.file_name()? != OLD_BUNDLE {
         return None;
     }
     let renamed = bundle.with_file_name(install::BUNDLE);
-    (!exists(&renamed)).then_some((bundle, renamed))
+    (!exists(&renamed)).then_some(renamed)
 }
 
 /// On a Mac, gives an older version's bundle the new name and starts the app again from it with `args`; `true`
