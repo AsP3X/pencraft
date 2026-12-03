@@ -149,7 +149,7 @@ pub fn update(old: &Old, open: &[PathBuf]) -> Result<PathBuf, String> {
                 let name = target.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
                 return Err(format!("{name} is there already"));
             }
-            write_bundle(bundle::open(&old.path)?, &target)?;
+            write_bundle(bundle::open(&old.path)?, &target, false)?;
             Ok(target)
         }
         Kind::Stamped if ends(&old.path, bundle::PLAIN) => {
@@ -175,20 +175,83 @@ pub fn update(old: &Old, open: &[PathBuf]) -> Result<PathBuf, String> {
                 opened.work.discard();
                 return Err("it isn't stamped by an older version".to_owned());
             }
-            write_bundle(opened, &old.path)?;
+            write_bundle(opened, &old.path, true)?;
             Ok(old.path.clone())
         }
     }
 }
 
-/// Packs the bundle that was opened and writes it to `to`; its working folder is removed in any case.
-fn write_bundle(opened: Opened, to: &Path) -> Result<(), String> {
+/// Packs the bundle that was opened and writes it to `to`; its working folder is removed in any case. A new
+/// file ([`publish`]) must not be there; with `replace` the file is the one that was opened, written anew, and
+/// nothing of what was unpacked may be left out: packing keeps only the files the document names, so a file it
+/// doesn't name makes this refuse and leaves `to` as it is.
+fn write_bundle(opened: Opened, to: &Path, replace: bool) -> Result<(), String> {
     let Opened { mut doc, work, kept, .. } = opened;
     pen_doc::stamp::apply(&mut doc);
-    let written = bundle::pack(&doc, work.folder(), &kept)
-        .and_then(|packed| craft_atomic::atomic_write(to, &packed.bytes).map_err(|error| format!("{}: {error}", to.display())));
+    let written = bundle::pack(&doc, work.folder(), &kept).and_then(|packed| {
+        if replace {
+            let packed_names = bundle::quill::read(&packed.bytes, u64::MAX)?.entries.into_iter().map(|entry| entry.name).collect::<Vec<_>>();
+            if let Some(left) = unpacked_files(work.folder()).into_iter().find(|name| !packed_names.contains(name)) {
+                return Err(format!("it holds {left}, which its document doesn't name and a new file would leave out"));
+            }
+        }
+        if replace {
+            craft_atomic::atomic_write(to, &packed.bytes).map_err(|error| format!("{}: {error}", to.display()))
+        } else {
+            publish(&packed.bytes, to)
+        }
+    });
     work.discard();
     written
+}
+
+/// The files lying in the working folder `folder`, by their path inside it.
+fn unpacked_files(folder: &Path) -> Vec<String> {
+    fn walk(folder: &Path, prefix: &str, found: &mut Vec<String>) {
+        let Ok(entries) = std::fs::read_dir(folder) else { return };
+        for entry in entries.filter_map(Result::ok) {
+            let name = format!("{prefix}{}", entry.file_name().to_string_lossy());
+            match entry.file_type() {
+                Ok(kind) if kind.is_dir() => walk(&entry.path(), &format!("{name}/"), found),
+                Ok(kind) if kind.is_file() && name != ".held" => found.push(name),
+                _ => {}
+            }
+        }
+    }
+    let mut found = Vec::new();
+    walk(folder, "", &mut found);
+    found
+}
+
+/// Writes `bytes` as the new file `to`, which is left alone when it is there.
+///
+/// # Errors
+/// A sentence when `to` is there (also when it came while this ran) or can't be written.
+// Human: the bytes are written beside `to` first and linked into place, which fails when `to` is there: a file
+// that came while the bundle was being packed (a save, a sync) is never written over. Where links aren't
+// possible the bytes are written to `to` itself, which is opened only when it isn't there.
+fn publish(bytes: &[u8], to: &Path) -> Result<(), String> {
+    use std::io::Write;
+    let name = to.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default();
+    let there = || format!("{name} is there already");
+    if to.exists() {
+        return Err(there());
+    }
+    let staged = to.with_file_name(format!(".{name}.{}.staged", std::process::id()));
+    craft_atomic::atomic_write(&staged, bytes).map_err(|error| format!("{}: {error}", staged.display()))?;
+    let linked = std::fs::hard_link(&staged, to);
+    let _ = std::fs::remove_file(&staged);
+    match linked {
+        Ok(()) => Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Err(there()),
+        Err(_) => {
+            let mut file =
+                std::fs::OpenOptions::new().write(true).create_new(true).open(to).map_err(|error| {
+                    if error.kind() == std::io::ErrorKind::AlreadyExists { there() } else { format!("{}: {error}", to.display()) }
+                })?;
+            file.write_all(bytes).and_then(|()| file.sync_all()).map_err(|error| format!("{}: {error}", to.display()))
+        }
+    }
 }
 
 /// Updates every old file in `folder` ([`find`], [`update`]); `open` are the documents that are open.
@@ -331,6 +394,37 @@ mod tests {
         assert_eq!(std::fs::read(root.join("x.quill")).unwrap(), b"somebody else's");
         assert_eq!(std::fs::read(root.join("z.quill")).unwrap(), b"garbage bytes");
         assert!(swept.sentence().starts_with("Updated 0 files. 3 were skipped: "), "{}", swept.sentence());
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn publish_never_writes_over_a_file_that_came_meanwhile() {
+        let root = folder("publish");
+        let target = root.join("a.quill");
+        std::fs::write(&target, b"saved by the user meanwhile").unwrap();
+        assert_eq!(publish(b"new bytes", &target), Err("a.quill is there already".to_owned()));
+        assert_eq!(std::fs::read(&target).unwrap(), b"saved by the user meanwhile");
+        let free = root.join("b.quill");
+        assert_eq!(publish(b"new bytes", &free), Ok(()));
+        assert_eq!(std::fs::read(&free).unwrap(), b"new bytes");
+        // Nothing staged is left behind.
+        assert_eq!(std::fs::read_dir(&root).unwrap().count(), 2);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_stamped_quill_with_a_file_its_document_does_not_name_is_skipped() {
+        let root = folder("extra");
+        let path = root.join("b.quill");
+        let doc = old_doc();
+        let packed = bundle::pack(&doc, &root, &[]).unwrap();
+        let mut entries = bundle::quill::read(&packed.bytes, u64::MAX).unwrap().entries;
+        entries.push(bundle::quill::Entry { kind: bundle::quill::FILE, name: "notes/extra.txt".to_owned(), bytes: b"keep me".to_vec() });
+        std::fs::write(&path, bundle::quill::write(&entries).unwrap()).unwrap();
+        let before = std::fs::read(&path).unwrap();
+        let said = update(&Old { path: path.clone(), kind: Kind::Stamped }, &[]).unwrap_err();
+        assert!(said.contains("notes/extra.txt"), "{said}");
+        assert_eq!(std::fs::read(&path).unwrap(), before);
         std::fs::remove_dir_all(&root).unwrap();
     }
 
