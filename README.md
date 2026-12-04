@@ -2,6 +2,8 @@
 
 # Quill
 
+> **Quill has moved to [AsP3X/quill](https://github.com/AsP3X/quill).** This repository keeps the history up to 0.5.0 and its releases; new versions are published there.
+
 [![CI](https://github.com/AsP3X/quill/actions/workflows/ci.yml/badge.svg)](https://github.com/AsP3X/quill/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/AsP3X/quill)](https://github.com/AsP3X/quill/releases/latest)
 [![License: Apache-2.0 with Commons Clause](https://img.shields.io/badge/license-Apache--2.0%20%2B%20Commons%20Clause-blue)](#license)
